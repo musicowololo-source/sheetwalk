@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 env:
   XZ_OPT: -T0 -3
   Z: ${{ inputs.z }}
@@ -37,7 +41,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install .
-      - run: sheetwalk make "$NAME" "$NAME" ${Z:+--z $Z}
+      - run: sheetwalk make "$NAME" "$NAME" ${Z:+--z $Z} | tee make.txt
+      - run: echo "::notice title=$NAME, count::$(tail -n 1 make.txt)"
       - run: tar -cJf "$NAME-count.tar.xz" "$NAME"
       - uses: actions/upload-artifact@v7
         with:
@@ -66,14 +71,15 @@ jobs:
         with:
           name: ${{ matrix.scroll }}-count
       - run: tar -xJf "$NAME-count.tar.xz"
-      - run: sheetwalk unroll "$NAME" "$NAME" ${Z:+--z $Z}
+      - run: sheetwalk unroll "$NAME" "$NAME" ${Z:+--z $Z} | tee unroll.txt
       - run: tar -cJf "$NAME-windings.tar.xz" "$NAME/windings"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.scroll }}-windings
           path: ${{ matrix.scroll }}-windings.tar.xz
           compression-level: 0
-      - run: sheetwalk patches "$NAME" "$NAME"
+      - run: sheetwalk patches "$NAME" "$NAME" | tee patches.txt
+      - run: echo "::notice title=$NAME, windings::$(tail -n 2 unroll.txt | tr '\n' '|')$(tail -n 2 patches.txt | tr '\n' '|')"
       - run: tar -cJf "$NAME-patches.tar.xz" "$NAME/patches" "$NAME/abs_winding.json"
       - uses: actions/upload-artifact@v7
         with:
@@ -94,3 +100,9 @@ jobs:
         run: |
           python bench/surfaces.py "$NAME" "$NAME" --segments | tee segments.txt
           echo "::notice title=$NAME, segments::$(grep -E '^(all|near|of those|left|[0-9]+ surfaces)' segments.txt | tr '\n' '|')"
+      - name: And on what people have traced on PHerc. Paris 4?
+        if: matrix.scroll == 'PHercParis4'
+        continue-on-error: true
+        run: |
+          python bench/surfaces.py "$NAME" "$NAME" --people --fit | tee people.txt
+          echo "::notice title=$NAME, traced by people::$(tr '\n' '|' < people.txt)"
