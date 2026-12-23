@@ -1,0 +1,13 @@
+{
+  "z_begin": 15264,
+  "z_end": 15840,
+  "optimizer_num_training_steps": 5000,
+  "optimizer_learning_rate": 0.0001,
+  "model_flow_voxel_resolution": 32,
+  "sample_count_winding_model_relative_pairs": 40000,
+  "sample_count_winding_model_density_pairs": 40000,
+  "sample_count_dense_normal_points": 20000,
+  "sample_count_points_per_patch": 200,
+  "sample_count_patches_per_step": 720,
+  "sample_count_absolute_winding_pcls": 192
+}

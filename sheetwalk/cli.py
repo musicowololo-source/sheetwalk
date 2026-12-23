@@ -1,0 +1,218 @@
+"""Command line: sheetwalk scrolls | make | unroll | read | patches | lasagna | view"""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+try:
+    import resource
+except ImportError:  # Windows has no such count of the memory
+    resource = None
+
+import numpy as np
+
+from . import __version__, generate, inputs, numbering, patches, reading, umbilicus, volumes
+from . import unroll as surfaces
+from . import view as pictures
+
+
+def open_scroll(name):
+    """A scroll of the catalog, or one described by a JSON file with the same fields."""
+    if name in volumes.catalog():
+        return volumes.Scroll.named(name)
+    if not name.endswith(".json"):
+        sys.exit(f"unknown scroll {name}; known are {', '.join(volumes.catalog())}, or give a JSON file")
+    return volumes.Scroll(**json.loads(Path(name).read_text()))
+
+
+def logger():
+    start = time.time()
+
+    def log(text):
+        memory = ""
+        if resource:
+            peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            memory = f" {peak / (1e9 if sys.platform == 'darwin' else 1e6):5.1f} GB"
+        print(f"{time.time() - start:7.0f} s{memory}  {text}", flush=True)
+
+    return log
+
+
+def scrolls(args):
+    for name, entry in volumes.catalog().items():
+        axis = "published" if entry["umbilicus"] else "to be found"
+        print(f"{name:14s} volume {entry['volume']}, {entry['voxel_size_um']} um, umbilicus {axis}")
+
+
+def make(args):
+    log, out, scroll = logger(), Path(args.out), open_scroll(args.scroll)
+    out.mkdir(parents=True, exist_ok=True)
+    place = Path(args.umbilicus) if args.umbilicus else out / "umbilicus.json"
+    if args.umbilicus or (scroll.axis is None and place.exists()):
+        scroll.axis = volumes.Axis.read(place)
+    elif scroll.axis is None:
+        log("no published umbilicus, looking for the axis")
+        scroll.axis = umbilicus.find_axis(scroll, args.z, log)[0]
+        umbilicus.write_axis(scroll.axis, place)
+    generate.generate(scroll, out / inputs.RAYS, args.z, keep=args.keep, recounts=args.recounts, log=log)
+    count = inputs.write(scroll, out, args.z, log)
+    log(f"{count} windings; inputs of the spiral fit in {out / 'spiral-inputs.json'}")
+
+
+def counted(scroll, out):
+    """Make sure that `make` was here, and take the axis it used."""
+    if not (out / "spiral-inputs.json").exists():
+        sys.exit(f"nothing counted in {out} yet, run `sheetwalk make` first")
+    scroll.axis = volumes.Axis.read(out / "umbilicus.json")
+
+
+def unroll(args):
+    log, out, scroll = logger(), Path(args.out), open_scroll(args.scroll)
+    counted(scroll, out)
+    count = surfaces.unroll(scroll, out, args.z, args.windings, args.every, log)
+    log(f"{count} unrolled windings in {out / surfaces.FOLDER}")
+
+
+def read(args):
+    log, out, scroll = logger(), Path(args.out), open_scroll(args.scroll)
+    if "ct" not in scroll.facts:
+        sys.exit("the description of this scroll names no scan (key `ct`)")
+    counted(scroll, out)
+    (out / "read").mkdir(exist_ok=True)
+    if args.overview:
+        picture, pixel = reading.overview(scroll, out, args.windings)
+        reading.save(reading.stretched(picture.astype(np.float32)), out / "read" / "overview.png", pixel)
+        return log(f"{out / 'read' / 'overview.png'}, {pixel:.0f} um per pixel")
+    detectors = {}
+    if args.ink or args.control:
+        from . import ink  # needs PyTorch, nothing else does
+
+        network = ink.load(args.detector)
+        detectors["ink"] = lambda layers: 1 - ink.read(network, layers, args.stride)
+        if args.control:
+            detectors["control"] = lambda layers: detectors["ink"](layers[::-1])
+    kept = {}
+    for number, drawn in reading.pictures(scroll, out, args.z, args.windings, detectors):
+        if args.join:
+            kept[number] = drawn
+        save(drawn, f"winding {number}", out / "read" / f"w{number:03d}", log)
+    if len(kept) > 1:
+        strip = reading.joined(scroll, out, kept, args.z)
+        save(strip, "all as one strip", out / "read" / f"w{min(kept):03d}-w{max(kept):03d}", log)
+
+
+def save(drawn, title, file, log):
+    for name, picture in drawn.items():
+        if name == "papyrus":
+            picture = reading.stretched(picture)
+        reading.save(picture, f"{file}_{name}.png")
+    height, width = drawn["papyrus"].shape
+    log(f"{title}: {width} x {height} pixels of {reading.PIXEL} um")
+
+
+def cut(args):
+    log, out, scroll = logger(), Path(args.out), open_scroll(args.scroll)
+    counted(scroll, out)
+    if not any((out / surfaces.FOLDER).glob("w*/confidence.tif")):
+        sys.exit(f"no windings with a confidence in {out} yet, run `sheetwalk unroll` first")
+    patches.write(scroll, out, args.z, args.sure, log)
+
+
+def lasagna(args):
+    inputs.fetch_lasagna(open_scroll(args.scroll), args.out, args.z, log=logger())
+
+
+def view(args):
+    scroll, out = open_scroll(args.scroll), Path(args.out)
+    if "ct" not in scroll.facts:
+        sys.exit("the description of this scroll names no scan (key `ct`)")
+    scroll.axis = volumes.Axis.read(out / "umbilicus.json")
+    (out / "view").mkdir(exist_ok=True)
+    for z in args.z:
+        files = {f"z{z:05d}": pictures.section(scroll, out / inputs.RAYS, z)}
+        if (out / surfaces.FOLDER).exists():
+            files[f"z{z:05d}_windings"] = pictures.windings(scroll, out / surfaces.FOLDER, z)
+        for angle in args.angle:
+            files[f"z{z:05d}_{angle:03d}"] = pictures.strip(scroll, out / inputs.RAYS, z, angle)
+        for name, picture in files.items():
+            picture.save(out / "view" / f"{name}.png")
+            print(out / "view" / f"{name}.png")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="sheetwalk", description="Unroll a whole Herculaneum scroll and read its ink."
+    )
+    parser.add_argument("--version", action="version", version=__version__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("scrolls", help="list the scrolls known by name").set_defaults(run=scrolls)
+
+    make_ = commands.add_parser("make", help="count the windings and write all inputs of villa's spiral fit")
+    make_.add_argument("--umbilicus", help="control points of the axis (default: published, else found here)")
+    make_.add_argument("--keep", action="store_true", help="keep the work files (links between crossings)")
+    make_.add_argument(
+        "--recounts",
+        type=int,
+        default=numbering.RECOUNTS,
+        help="times all is counted again to learn how sure it is (default %(default)s; 0 is faster, and gives no confidence)",
+    )
+    make_.set_defaults(run=make)
+
+    unroll_ = commands.add_parser("unroll", help="write every counted winding as an unrolled surface (tifxyz)")
+    unroll_.add_argument("--windings", nargs=2, type=int, metavar=("FROM", "TO"), help="only these (default: all)")
+    unroll_.add_argument(
+        "--every", type=int, default=surfaces.EVERY, help="write every n-th point, they are 6 voxels apart"
+    )
+    unroll_.set_defaults(run=unroll)
+
+    read_ = commands.add_parser("read", help="draw unrolled windings the way one reads them: the papyrus, and its ink")
+    read_.add_argument("--windings", nargs=2, type=int, metavar=("FROM", "TO"), help="only these (default: all)")
+    read_.add_argument(
+        "--overview", action="store_true", help="draw only one small picture, with all windings side by side"
+    )
+    read_.add_argument(
+        "--join", action="store_true", help="draw them as one strip too: a line of text runs on from one to the next"
+    )
+    read_.add_argument("--ink", action="store_true", help="look for ink too (needs PyTorch, see the README)")
+    read_.add_argument(
+        "--control", action="store_true", help="and again with the layers in reverse order: what shows then is no ink"
+    )
+    read_.add_argument(
+        "--detector",
+        default="argus-v3",
+        help="argus-v3 (default), reader-v5, or the file or address of other weights for one of their networks",
+    )
+    read_.add_argument("--stride", type=int, help="pixels between the patches it reads (default: half a patch)")
+    read_.set_defaults(run=read)
+
+    cut_ = commands.add_parser("patches", help="cut the sure parts of all windings into patches for the spiral fit")
+    cut_.add_argument(
+        "--sure", type=int, default=patches.SURE, metavar="PERCENT", help="least confidence (default %(default)s)"
+    )
+    cut_.set_defaults(run=cut)
+
+    fetch = commands.add_parser("lasagna", help="download the Lasagna arrays a fit reads")
+    fetch.set_defaults(run=lasagna)
+
+    view_ = commands.add_parser(
+        "view", help="draw the counted sheets and the unrolled windings on the scan, to check them by eye"
+    )
+    view_.add_argument("--z", nargs="+", type=int, required=True, help="heights of the cross-sections, in voxels")
+    view_.add_argument("--angle", nargs="*", type=int, default=[0, 90, 180, 270], help="directions of the strips")
+    view_.set_defaults(run=view)
+
+    made = "folder made by `make`"
+    folders = (make_, "folder to write"), (unroll_, made), (read_, made), (cut_, made)
+    for command, folder in (*folders, (fetch, "folder to write"), (view_, made)):
+        command.add_argument("scroll", help="name, see `sheetwalk scrolls`, or a JSON file with the same fields")
+        command.add_argument("out", help=folder)
+    for command in (make_, unroll_, read_, cut_, fetch):
+        command.add_argument("--z", nargs=2, type=int, metavar=("FROM", "TO"), help="only this range of voxels")
+    args = parser.parse_args(argv)
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()

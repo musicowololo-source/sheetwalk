@@ -1,0 +1,371 @@
+"""From a counted scroll to unrolled windings and pictures of them."""
+
+import json
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from sheetwalk import cli, contour, field, flatten, layers, patches, reading, unroll, volumes
+from sheetwalk.inputs import read_surface
+from sheetwalk.kernels import Mask, pack_bricks
+
+STEP = unroll.EVERY * contour.SPACING
+
+
+@pytest.fixture(scope="module", params=["paper", "mirrored"])
+def unrolled(request, tmp_path_factory):
+    scroll, out = request.getfixturevalue(request.param), tmp_path_factory.mktemp("out")
+    cli.main(["make", str(scroll.folder / "paper.json"), str(out)])
+    cli.main(["unroll", str(scroll.folder / "paper.json"), str(out)])
+    return scroll, out
+
+
+def surfaces(out):
+    return {int(f.name[1:]): read_surface(f)[0] for f in sorted((out / "windings").iterdir())}
+
+
+def test_the_field_has_the_number_of_every_place(unrolled):
+    scroll, out = unrolled
+    f = field.read(out, (60, 200))
+    grid = np.stack(np.meshgrid(*(np.arange(n) for n in f.values.shape), indexing="ij"), -1) * f.h + f.lo
+    true = np.hypot(grid[..., 1] - scroll.centre[0], grid[..., 2] - scroll.centre[1]) / scroll.spacing
+    inside = (true > scroll.first + 1) & (true < scroll.windings)
+    assert np.abs(f.values - true)[inside].max() < 0.25
+
+
+def test_every_point_lies_on_the_sheet_of_its_winding(unrolled):
+    scroll, out = unrolled
+    found = surfaces(out)
+    assert set(found) >= set(range(scroll.first + 1, scroll.windings))
+    for number in range(scroll.first + 1, scroll.windings):
+        points = found[number]
+        seen = np.isfinite(points[..., 0])
+        assert seen.mean() > 0.9
+        # past its end a winding goes on for a little, there it has the number of the next one
+        off = (scroll.winding(points[seen]) - number + 0.5) % 1 - 0.5
+        assert np.abs(off).max() < 0.15
+
+
+def test_a_winding_is_as_long_as_its_way_around(unrolled):
+    scroll, out = unrolled
+    for number, points in surfaces(out).items():
+        if scroll.first < number < scroll.windings:
+            around = 2 * np.pi * (number + 0.5) * scroll.spacing
+            assert abs(points.shape[1] * STEP / around - 1 - contour.OVERLAP) < 0.05
+
+
+def test_the_grid_is_flat(unrolled):
+    scroll, out = unrolled
+    points = surfaces(out)[8]
+    for axis in (0, 1):
+        step = np.linalg.norm(np.diff(points, axis=axis), axis=-1)
+        assert np.nanmedian(step) == pytest.approx(STEP, abs=0.2)
+        assert np.nanpercentile(step, 95) < STEP + 1
+    direction = np.exp(2j * np.pi * scroll.turn(points[2:-2, 3:-3]))
+    aside = np.angle(direction / np.nanmean(direction, axis=0)) * 8.5 * scroll.spacing
+    assert np.nanmax(np.abs(aside)) < 3  # voxels: a column runs straight along the scroll
+
+
+def test_the_area_is_that_of_the_known_squares(unrolled):
+    scroll, out = unrolled
+    for number, points in surfaces(out).items():
+        if not scroll.first < number < scroll.windings:
+            continue
+        there = np.isfinite(points[..., 0])
+        squares = (there[1:, 1:] & there[1:, :-1] & there[:-1, 1:] & there[:-1, :-1]).sum()
+        written = json.loads((out / "windings" / f"w{number:03d}" / "meta.json").read_text())
+        assert written["area_cm2"] == pytest.approx(squares * (STEP * 9.4e-4) ** 2, rel=0.1)
+
+
+def test_a_stopped_run_goes_on_and_gives_the_same(unrolled, tmp_path):
+    scroll, out = unrolled
+    copy = tmp_path / "copy"
+    copy.mkdir()
+    for name in ("winding_inference", "winding_field", "spiral-inputs.json", "umbilicus.json"):
+        (copy / name).symlink_to(out / name)
+
+    def stop(text):
+        if "windings" in text:
+            raise KeyboardInterrupt
+
+    paper, seen = cli.open_scroll(str(scroll.folder / "paper.json")), []
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(unroll, "PART", 24)
+        with pytest.raises(KeyboardInterrupt):
+            unroll.unroll(paper, copy, windings=(5, 7), log=stop)
+        assert unroll.unroll(paper, copy, windings=(5, 7), log=seen.append) == 3
+        assert len(seen) == 2  # one of the two parts was there already; the last line is their area
+    for number, points in surfaces(copy).items():
+        whole = surfaces(out)[number]
+        assert points.shape == whole.shape
+        assert np.nanmax(np.abs(points - whole)) < 2
+    assert not (copy / "windings" / "work").exists()
+
+
+def test_papyrus_is_seen_the_way_it_is_read(unrolled):
+    scroll, out = unrolled
+    number = scroll.mark["winding"]
+    cli.main(["read", str(scroll.folder / "paper.json"), str(out), "--windings", str(number), str(number)])
+    picture = np.asarray(Image.open(out / "read" / f"w{number:03d}_papyrus.png")).astype(float)
+    bright = picture > 200
+    share = 0.1 / (1 + contour.OVERLAP) * 50 / 256  # of the turn, and of the slices
+    assert bright.mean() == pytest.approx(share, rel=0.15)
+    row, column = (index.mean() for index in np.nonzero(bright))
+    along, across = 1 - 0.15 / (1 + contour.OVERLAP), 65 / 256
+    assert column / picture.shape[1] == pytest.approx(along, abs=0.04)
+    assert row / picture.shape[0] == pytest.approx(1 - across if scroll.sense == "CW" else across, abs=0.04)
+
+
+def test_a_line_runs_on_from_one_winding_to_the_next(unrolled):
+    scroll, out = unrolled
+    paper, drawn = cli.open_scroll(str(scroll.folder / "paper.json")), {}
+    for number, picture in reading.pictures(paper, out, windings=(5, 7)):
+        points = surfaces(out)[number]
+        turns = np.round(scroll.winding(points)) + scroll.turn(points)
+        way = np.nanmedian(np.pi * scroll.spacing * turns**2, axis=0)  # voxels along the spiral
+        height, width = picture["papyrus"].shape
+        line = np.interp((np.arange(width) + 0.5) / STEP, np.arange(len(way)), way)
+        drawn[number] = dict(way=reading.upright(np.tile(line, (height, 1)), scroll.sense))
+    strip = reading.upright(reading.joined(paper, out, drawn)["way"], scroll.sense)[20:-20]
+    begin, end = (np.pi * scroll.spacing * turns**2 for turns in (5, 8 + contour.OVERLAP))
+    assert strip.shape[1] == pytest.approx(end - begin, abs=20)
+    way = strip[:, 10:-20] - np.arange(10, strip.shape[1] - 20)
+    assert np.abs(way - np.median(way)).max() < 5  # pixels, across both seams
+
+    cli.main(["read", str(scroll.folder / "paper.json"), str(out), "--windings", "5", "7", "--join"])
+    picture = np.asarray(Image.open(out / "read" / "w005-w007_papyrus.png")).astype(float)
+    column = np.nonzero(picture > 200)[1].mean()
+    marked = np.pi * scroll.spacing * (scroll.mark["winding"] + 0.15) ** 2
+    assert column == pytest.approx(end - marked, abs=20)
+
+
+def test_the_overview_begins_with_the_outermost_winding(unrolled, monkeypatch):
+    scroll, out = unrolled
+    monkeypatch.setattr(reading, "COARSER", 0)  # the scan of the test has one resolution only
+    monkeypatch.setattr(reading, "SHAPE", 1e9)  # all in one line
+    wide = {n: points.shape[1] + reading.GAP for n, points in surfaces(out).items()}
+    picture, pixel = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out)
+    assert picture.shape[1] == sum(wide.values()) and pixel == pytest.approx(9.4 * 18)
+    row, column = (index.mean() for index in np.nonzero(picture > 180))
+    before = sum(w for n, w in wide.items() if n > scroll.mark["winding"])
+    along = 1 - 0.15 / (1 + contour.OVERLAP)
+    assert column == pytest.approx(before + along * wide[scroll.mark["winding"]], abs=2)
+    assert (row > len(picture) / 2) == (scroll.sense == "CW")
+    monkeypatch.setattr(reading, "SHAPE", 1.5)
+    lines = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out)[0]
+    count, wide = len(lines) // (len(picture) + reading.GAP), lines.shape[1]
+    assert count > 1 and 0 <= count * wide - picture.shape[1] < count
+    assert 1 < wide / len(lines) < 2.25
+    assert (lines[: len(picture)] == picture[:, :wide]).all()
+    cli.main(["read", str(scroll.folder / "paper.json"), str(out), "--overview"])
+    assert (out / "read" / "overview.png").exists()
+
+
+def test_sure_pieces_know_their_winding(unrolled):
+    scroll, out = unrolled
+    cli.main(["patches", str(scroll.folder / "paper.json"), str(out), "--sure", "80"])
+    pieces, whole = sorted((out / "patches").iterdir()), range(scroll.first + 1, scroll.windings)
+    assert {int(f.name[1:4]) for f in pieces} >= set(whole[1:])  # the innermost one is too small
+    for piece in pieces:
+        points, step = read_surface(piece)
+        seen, number = np.isfinite(points[..., 0]), int(piece.name[1:4])
+        assert step == pytest.approx(STEP * patches.EVERY) and min(seen.shape) > 1
+        if number in whole:
+            assert np.abs((scroll.winding(points[seen]) - number + 0.5) % 1 - 0.5).max() < 0.15
+    clicked = json.loads((out / patches.NUMBERS).read_text())["collections"].values()
+    assert all(c["metadata"]["winding_is_absolute"] for c in clicked)
+    clicked = np.array([[*p["p"][::-1], p["wind_a"]] for c in clicked for p in c["points"].values()])
+    clicked = clicked[(clicked[:, 3] > scroll.first) & (clicked[:, 3] < scroll.windings)]
+    assert set(clicked[:, 3]) >= set(whole[1:])
+    assert np.abs(scroll.winding(clicked[:, :3]) - clicked[:, 3]).max() < 0.15
+
+
+def test_pieces_are_cut_where_the_grid_is_not_sure():
+    sure = np.ones((40, 60), bool)
+    sure[:, 30] = False
+    sure[5:35, 45:47] = False  # a hole does not cut
+    sure[0, 31:] = sure[2, 31:] = False  # one row of points alone holds no square
+    left, right = patches.pieces(sure)
+    assert left[:2] == (slice(0, 40), slice(0, 30)) and left[2].all()
+    assert right[:2] == (slice(3, 40), slice(31, 60))
+    assert (right[2] == sure[3:, 31:]).all()
+
+
+def test_strips_of_a_picture_fit_together(unrolled):
+    scroll, out = unrolled
+    paper = cli.open_scroll(str(scroll.folder / "paper.json"))
+    detectors = dict(mean=lambda stack: stack.mean(0) / 255)
+    whole = next(reading.pictures(paper, out, windings=(6, 6), detectors=detectors))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(reading, "ROWS", 100)
+        patch.setattr(reading, "OVER", 30)
+        strips = next(reading.pictures(paper, out, windings=(6, 6), detectors=detectors))
+    assert whole[0] == strips[0] == 6 and list(whole[1]) == ["papyrus", "mean"]
+    for name, a in whole[1].items():
+        b = strips[1][name]
+        assert a.shape == b.shape
+        assert np.percentile(np.abs(a - b), 99) < 0.02 * a.max()
+
+
+def plane(value, size=80, h=8.0):
+    """A field that is the same in two slices: value(y, x) with the axis at 0, 0."""
+    at = (np.arange(size) - size // 2) * h
+    y, x = np.meshgrid(at, at, indexing="ij")
+    values = np.repeat(value(y, x)[None], 2, 0).astype(np.float32)
+    return field.Field([0, at[0], at[0]], h, values.shape, values)
+
+
+def test_a_contour_follows_a_sharp_fold_and_skips_rings():
+    # a valley that the windings are folded into, and a hill with closed rings around it
+    fold = lambda y, x: 6 * np.exp(-((y / 14) ** 2)) * np.clip((x - 40) / 60, 0, 1)
+    hill = lambda y, x: 9 * np.exp(-((y - 60) ** 2 + (x + 60) ** 2) / 300)
+    f = plane(lambda y, x: np.hypot(y, x) / 16 - fold(y, x) - hill(y, x))
+    axis = lambda z: np.zeros((len(z), 2))
+    for winding in (3, 5, 8, 10):
+        points, known, around = contour.trace(f, axis, "CW", winding, [2.0])
+        y, x = points[0, known[0], 1], points[0, known[0], 2]
+        assert around.all()
+        turns = np.unwrap(np.arctan2(y, x)) / (2 * np.pi)
+        assert turns[0] == pytest.approx(0, abs=0.01) and turns[-1] == pytest.approx(1.03, abs=0.05)
+        value = np.hypot(y, x) / 16 - fold(y, x) - hill(y, x)
+        assert np.percentile(np.abs(value - winding - turns), 95) < 0.35  # straight lines between coarse nodes
+
+
+def test_a_way_through_the_air_counts_as_the_way_around():
+    # papyrus is missing on one side, and there the field bulges, more in one slice than in the other
+    at, center, pitch, number = np.arange(129) * 8.0, 512, 16, 24
+    y, x = np.meshgrid(at - center, at - center, indexing="ij")
+    bulge = np.exp(-(((np.arctan2(y, x) / (2 * np.pi) % 1 - 0.45) / 0.04) ** 2))
+    values = np.stack([np.hypot(y, x) / pitch - size * bulge for size in (1, 5)]).astype(np.float32)
+    f, axis = field.Field([0, 0, 0], 8.0, values.shape, values), lambda z: np.full((len(z), 2), float(center))
+    y, x = np.meshgrid(np.arange(1024) - center, np.arange(1024) - center, indexing="ij")
+    turns = np.arctan2(y, x) / (2 * np.pi) % 1
+    sheet = (np.abs(np.hypot(y, x) - pitch * (number + turns)) < 2) & (np.abs(turns - 0.45) > 0.25)
+    mask = Mask(pack_bricks(np.repeat(sheet[None], 64, 0))[0], np.arange(256).reshape(1, 16, 16), 0, 64)
+    points, known, around = contour.trace(f, axis, "CW", number, [1.0, 7.0], mask)
+    assert around.all()
+    turns = np.arctan2(points[..., 1] - center, points[..., 2] - center) / (2 * np.pi) % 1
+    along = np.arange(points.shape[1]) * contour.SPACING
+    before, beyond = along < 400, (turns > 0.75) & (turns < 0.97) & (along > 1000)
+    assert known[:, before].all() and known[beyond].all() and not known[np.abs(turns - 0.45) < 0.1].any()
+    way = 2 * np.pi * pitch * (number * turns + turns**2 / 2)
+    assert np.abs(way - along)[beyond].max() < 10  # voxels
+
+
+def test_a_sheet_belongs_to_the_nearest_winding_only():
+    volume = np.zeros((64, 128, 128), bool)
+    volume[:, 60:64] = True  # one sheet, its middle at y = 61.5
+    mask = Mask(pack_bricks(volume)[0], np.arange(4).reshape(1, 2, 2), 0, 64)
+    rows, columns = np.meshgrid(np.arange(10, 55, 6.0), np.arange(10, 115, 6.0), indexing="ij")
+    windings = plane(lambda y, x: y / 9)  # nine voxels from one winding to the next
+    known = np.ones(rows.shape, bool)
+    for y, end, there in (58, 61.5, True), (67, 67, False):
+        points = np.stack([rows, np.full(rows.shape, float(y)), columns], -1)
+        own = unroll.room(points, windings, "ACW")
+        assert own == pytest.approx(4.5, abs=0.01)
+        settled, _, on = unroll.settle(points, known, mask, "ACW", own)
+        assert settled[..., 1] == pytest.approx(end, abs=0.3) and (on == there).all()
+        assert unroll.settle(points, known, mask, "ACW")[2].all()  # both would reach it
+
+
+def test_rows_out_of_step_are_laid_side_by_side():
+    rng = np.random.default_rng(1)
+    rows, columns, radius = 60, 300, 400.0
+    late = np.cumsum(rng.normal(0, 12, rows))  # voxels by which each row begins too late
+    along = np.arange(columns) * contour.SPACING + late[:, None]
+    points = np.stack(
+        [np.broadcast_to(np.arange(rows)[:, None] * contour.SPACING, along.shape)]
+        + [radius * f(along / radius) for f in (np.sin, np.cos)],
+        -1,
+    )
+    known = np.ones(along.shape, bool)
+    known[20:23, 100:140] = False
+    points[~known] = np.nan
+    place = flatten.places(points, known)
+    off = (place - along)[known]
+    assert np.abs(off - np.median(off)).max() < 1
+    flat, there, first, _ = flatten.lay_flat(points, known)
+    turn = np.unwrap(np.arctan2(flat[..., 1], flat[..., 2]), axis=0) * radius
+    turn[~there] = np.nan
+    assert np.nanmax(np.nanstd(turn[:, there.all(0)], axis=0)) < 1
+
+
+def test_places_go_on_from_the_part_before():
+    rows, columns = 60, 300
+    along = np.arange(columns) * contour.SPACING + np.linspace(0, 90, rows)[:, None]
+    points = np.stack([np.broadcast_to(np.arange(rows)[:, None] * 6.0, along.shape), 0 * along, along], -1)
+    known = np.ones(along.shape, bool)
+    *_, first, place = flatten.lay_flat(points, known, along[:10] + 600)
+    assert first == 100 and np.abs(place - along - 600).max() < 1
+    # in the part before, everything beyond the middle came to lie 50 voxels too far away
+    torn = along[:10] + 600 + 50 * (along[:10] > 900)
+    *_, place = flatten.lay_flat(points, known, torn)
+    beside = np.abs(along - 900) < 250
+    assert np.abs(place[:10] - torn)[~beside[:10]].max() < 1
+    off = (place - along)[10 + flatten.FADE :]
+    assert np.ptp(off) < 1 and 0 <= off.mean() - 600 <= 50
+    assert np.diff(place, axis=1).min() > 0.7 * contour.SPACING  # nothing lies on top of the rest
+
+
+def test_a_surface_is_smooth_between_its_points_and_keeps_its_holes():
+    radius, step = 200.0, 9.0
+    surface = lambda z, u: np.stack([z, radius * np.sin(u / radius), radius * np.cos(u / radius)], -1)
+    points = surface(*np.meshgrid(np.arange(20) * step, np.arange(40) * step, indexing="ij")).astype(np.float32)
+    points[8:10, 10:12] = np.nan
+    rows = np.arange(30, 130)
+    fine = layers.finer(points, step, rows)
+    true = surface(*np.meshgrid(rows.astype(float), np.arange(fine.shape[1]), indexing="ij"))
+    known = np.isfinite(fine).all(-1)
+    assert np.linalg.norm(fine - true, axis=-1)[known].max() < 0.1
+    assert not known[8 * 9 - 30 : 9 * 9 - 30 + 1, 10 * 9 : 11 * 9 + 1].any()
+    assert (~known).sum() <= (3 * 9) ** 2
+
+
+def test_layers_run_inward(paper):
+    scroll = volumes.Scroll(**json.loads((paper.folder / "paper.json").read_text()))
+    turn, z = np.meshgrid(np.linspace(0.3, 0.6, 50), np.arange(100, 140.0), indexing="xy")
+    r = (6 + turn) * paper.spacing
+    points = np.stack(
+        [z, paper.centre[0] + r * np.sin(2 * np.pi * turn), paper.centre[1] + r * np.cos(2 * np.pi * turn)], -1
+    )
+    normal = unroll.normals(points, "CW")
+    away = points[..., 1:] - paper.centre
+    assert ((normal[..., 1:] * away).sum(-1) > 0.95 * np.linalg.norm(away, axis=-1)).all()
+    stack = layers.sample(points, normal, layers.Chunks(reading.view.scan(scroll)), np.arange(8, -9, -8))
+    assert stack.shape == (3, 40, 50)
+    assert (stack[1] == 100).all() and (stack[[0, 2]] == 0).all()  # papyrus in the middle, gaps on both sides
+
+
+def test_ink_is_put_together_from_patches():
+    torch = pytest.importorskip("torch")
+    from sheetwalk import ink
+
+    stack = np.random.default_rng(0).integers(50, 200, (17, 600, 840), np.uint8)
+    stack[:, :, 400:] = 0  # no papyrus
+
+    class Flat:
+        layers, patch, holes = 17, 256, False
+
+        def __call__(self, blocks):
+            return torch.full(blocks.shape[:1] + blocks.shape[-2:], 0.2)
+
+    out = ink.read(Flat(), stack)
+    level = (1 / (1 + np.exp(-0.2)) - ink.BLANK) / (ink.FULL - ink.BLANK)
+    assert out.shape == (600, 840)
+    assert np.abs(out[:, :400] - level).max() < 1e-2 and (out[:, 660:] == 0).all()
+    network = ink.Network((1, 1, 1, 1, 1, 1)).eval()
+    assert network(torch.zeros(2, 1, 17, 128, 128)).shape == (2, 128, 128)
+
+
+def test_holes_have_no_say_in_the_contrast():
+    pytest.importorskip("torch")
+    from sheetwalk import ink
+
+    block = np.random.default_rng(0).integers(90, 110, (17, 64, 64), np.uint8)
+    half = block.copy()
+    half[:, :, 32:] = 0
+    out = ink.contrast(half, holes=True)
+    assert (out[:, :, 32:] == 0).all()
+    assert np.abs(out[:, :, :32] - ink.contrast(block[:, :, :32])).max() < 1e-6
+    assert ink.contrast(half * 0, holes=True).max() == 0
