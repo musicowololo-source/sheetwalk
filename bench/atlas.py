@@ -97,33 +97,57 @@ def into_ours(name, points):
     return ((fine + 0.5) / 4 - 0.5)[:, ::-1]  # our voxels are four of that scan long
 
 
+def lookup(folder, points, axis, sense):
+    """Of the nearest winding of each point: distance across the sheet, running number and confidence."""
+    unrolled = Unrolled(folder / FOLDER, axis, sense)
+    away, winding, sure = np.full(len(points), np.inf), np.zeros(len(points)), np.zeros(len(points))
+    for low in np.arange(max(points[:, 0].min(), unrolled.z_range[0]), points[:, 0].max() + 1, SLAB):
+        here = (points[:, 0] >= low) & (points[:, 0] < low + SLAB)
+        if here.any():
+            surfaces = unrolled(low - 40, low + SLAB + 40)
+            away[here], winding[here], vertex = surfaces.nearest(points[here])
+            sure[here] = surfaces.sure[vertex]
+    return away, winding, sure
+
+
+def judge(number, away, winding, where):
+    """Which of these points have a winding on their sheet, and which have the one that most of their patch has."""
+    on, same = where & (away < THICK), np.zeros(len(number), bool)
+    for n in np.unique(number[on]):
+        patch = number == n
+        same[patch] = np.abs(winding[patch] - np.median(winding[patch & on])) < 0.5
+    return on, same
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("scroll")
     parser.add_argument("out", type=Path)
+    parser.add_argument("--beside", type=Path, help="other windings, see others.py")
     args = parser.parse_args()
 
     found = list(patches(args.scroll))
     points, number = into_ours(args.scroll, np.concatenate(found)), np.repeat(np.arange(len(found)), [*map(len, found)])
-    axis = volumes.Axis.read(args.out / "umbilicus.json")
-    ours = Unrolled(args.out / FOLDER, axis, facts(args.out)["spiral_outward_sense"])
-    away, winding, sure = np.full(len(points), np.inf), np.zeros(len(points)), np.zeros(len(points))
-    for low in np.arange(max(points[:, 0].min(), ours.z_range[0]), points[:, 0].max() + 1, SLAB):
-        here = (points[:, 0] >= low) & (points[:, 0] < low + SLAB)
-        if here.any():
-            surfaces = ours(low - 40, low + SLAB + 40)
-            away[here], winding[here], vertex = surfaces.nearest(points[here])
-            sure[here] = surfaces.sure[vertex]
-    on, same = away < THICK, np.zeros(len(points), bool)
-    for n in np.unique(number[on]):
-        patch = number == n
-        same[patch] = np.abs(winding[patch] - np.median(winding[patch & on])) < 0.5
+    axis, sense = volumes.Axis.read(args.out / "umbilicus.json"), facts(args.out)["spiral_outward_sense"]
+    away, winding, sure = lookup(args.out, points, axis, sense)
+    on, same = judge(number, away, winding, True)
     print(f"{args.scroll}: {len(found)} patches, {len(points)} points")
     print(f"  {on.mean():.1%} have a winding within {THICK:.0f} voxels, {np.isfinite(away).mean():.1%} within 20")
     print(f"  {same[on].mean():.1%} of these have the winding of their patch")
     print(
         f"  {same[on & (sure >= SURE)].mean():.1%} where the confidence is {SURE} % or more, {(sure[on] >= SURE).mean():.1%}"
     )
+    if args.beside:
+        theirs = lookup(args.beside, points, axis, sense)
+        both = np.isfinite(away) & np.isfinite(theirs[0])
+        print(
+            f"where both have a winding within 20 voxels: {len(np.unique(number[both]))} patches, {both.sum()} points"
+        )
+        for name, (far, turn) in (("ours", (away, winding)), ("theirs", theirs[:2])):
+            on, same = judge(number, far, turn, both)
+            print(
+                f"  {name:6s} {on.sum() / both.sum():.1%} within 4 voxels, {same[on].mean():.1%} of these on one winding"
+            )
 
 
 if __name__ == "__main__":

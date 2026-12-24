@@ -185,6 +185,48 @@ recounts decide what goes into `relative_windings.json`: two sheets stay in one 
 five counts agree on the distance between them. Of all pairs of sheets in the rows that people
 counted 84.1 % have the right distance, of those on which the counts agree 87.1 %.
 
+**By 9,414 patches on 15 scrolls.**
+[ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) by Samir Lerognon holds small
+surfaces from 28 scrolls, about 4 mm wide, each of them traced on one sheet. sheetwalk has never
+read them, and nothing was tuned on these scrolls. `on it` is again the share of their points that
+have one of our windings within 4 voxels, `one winding` the share of these that have the same
+winding as the rest of their patch, and `where sure` the same for the points to which sheetwalk
+gives a confidence of 80 % or more ([atlas.py](bench/atlas.py)):
+
+| scroll | patches | on it | one winding | where sure |
+|---|---:|---:|---:|---:|
+| PHerc. 0139 | 1,178 | 96.4 % | 94.9 % | 97.6 % |
+| PHerc. 0800 | 2,022 | 90.7 % | 94.6 % | 98.8 % |
+| PHerc. 1447 | 1,477 | 89.8 % | 95.7 % | 98.4 % |
+| PHerc. 0358 | 86 | 89.7 % | 91.0 % | 97.8 % |
+| PHerc. 0191 | 68 | 88.8 % | 88.3 % | 95.0 % |
+| PHerc. 1203 | 812 | 88.7 % | 90.8 % | 98.0 % |
+| PHerc. 0343 | 67 | 88.0 % | 91.9 % | 97.7 % |
+| PHerc. 0125 | 1,038 | 87.3 % | 90.7 % | 98.2 % |
+| PHerc. 0211 | 103 | 87.3 % | 92.3 % | 98.8 % |
+| PHerc. 0826 | 618 | 85.5 % | 88.6 % | 97.3 % |
+| PHerc. 0257 | 44 | 84.0 % | 75.5 % | 95.9 % |
+| PHerc. 0813 | 580 | 83.9 % | 85.9 % | 97.4 % |
+| PHerc. 1545 | 685 | 82.9 % | 87.3 % | 98.1 % |
+| PHerc. 0268 | 22 | 78.7 % | 74.1 % | 97.1 % |
+| PHerc. 0814 | 614 | 57.8 % | 84.0 % | 97.1 % |
+| all | 9,414 | 87.2 % | 92.0 % | 98.2 % |
+
+So the confidence means the same on scrolls that nobody has checked: where it is high, the winding
+stays on its sheet, whatever the scroll. What such small patches cannot tell is whether the number
+of the winding is right from one end of the scroll to the other.
+
+**Beside windings that someone else has made.** Apart from those of PHerc. Paris 4 we know of one
+more set of complete windings: on 21 December GreenTomato5
+[published](https://huggingface.co/datasets/GreenTomato5/herculaneum-winding-meshes) PHerc. 1451,
+a quarter of PHerc. 0814, and PHerc. 0841, which is not on our list. They are flattened along the
+fibres, which ours are not, and the letters one can see on them have been labelled. How well they
+follow the sheets can be compared in PHerc. 0814, where the team has published the way from one
+scan to the other. On the 61 patches of ATLAS-15k that both come near, 91.5 % of the points have
+one of our windings within 4 voxels and 61.4 % one of theirs. Of these, 90.4 and 66.2 % have the
+same winding as the rest of their patch ([others.py](bench/others.py), then
+[atlas.py](bench/atlas.py)).
+
 **PHerc. 0139, by 37 published windings.** Nothing was tuned on this scroll. The published windings
 cover slices 800 to 7,700. Of the points on them 87.1 % have one of our windings within 4 voxels.
 With one shift for the whole scroll, because the first number is a matter of choice, it is the right
@@ -221,6 +263,42 @@ sheetwalk make   PHerc0343 p343 --z 9408 11136
 sheetwalk unroll PHerc0343 p343 --z 9408 11136
 sheetwalk read   PHerc0343 p343 --z 9408 11136 --windings 22 23 --ink --control --join
 ```
+
+### All scrolls
+
+Where nobody has traced anything, only the scan can be asked: how much of the windings lies on a
+predicted sheet, and how many of the predicted sheets have a winding. These 20 scrolls were
+counted and unrolled from end to end on GitHub's own machines, four processor cores each (their
+logs are [here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51457015525),
+[here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51511118432),
+[here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51511342226),
+[here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51519660183) and
+[here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51521390023)). `sure` is the
+papyrus on which the confidence is 80 % or more, and it tells best how far to trust a scroll.
+
+| scroll | windings | papyrus | sure | on a sheet | sheets that have a winding | shared with another winding | |
+|---|---:|---:|---:|---:|---:|---:|---|
+| PHerc. MAN B | 115 | 0.52 m² | 0.34 m² | 88.5 % | 94.1 % | 4.6 % | windings from 80 on are a piece beside the roll |
+| PHerc. 0332 | 67 | 0.17 m² | 0.08 m² | 89.2 % | 97.5 % | 9.0 % |  |
+| PHerc. 0139 | 129 | 1.35 m² | 0.53 m² | 81.9 % | 95.8 % | 14.8 % |  |
+| PHerc. Paris 4 | 136 | 2.06 m² | 0.76 m² | 84.0 % | 97.1 % | 15.1 % |  |
+| PHerc. 1447 | 119 | 1.45 m² | 0.51 m² | 79.5 % | 89.1 % | 7.8 % | a large fold lies flat in it |
+| PHerc. 1451 | 91 | 0.48 m² | 0.16 m² | 86.4 % | 96.4 % | 12.1 % |  |
+| PHerc. 0800 | 156 | 2.85 m² | 0.61 m² | 68.1 % | 90.5 % | 9.4 % |  |
+| PHerc. 0826 | 77 | 0.86 m² | 0.14 m² | 78.9 % | 88.4 % | 8.1 % |  |
+| PHerc. 0125 | 104 | 1.64 m² | 0.26 m² | 76.9 % | 92.5 % | 9.0 % |  |
+| PHerc. 1203 | 103 | 1.31 m² | 0.18 m² | 75.1 % | 91.1 % | 10.2 % |  |
+| PHerc. 0211 | 94 | 1.39 m² | 0.17 m² | 73.5 % | 90.7 % | 10.1 % |  |
+| PHerc. 0343 | 146 | 1.45 m² | 0.18 m² | 72.0 % | 88.9 % | 9.8 % |  |
+| PHerc. 0814 | 80 | 0.86 m² | 0.08 m² | 74.2 % | 83.8 % | 10.3 % | pressed flat |
+| PHerc. 1545 | 92 | 1.17 m² | 0.10 m² | 75.1 % | 90.1 % | 8.8 % |  |
+| PHerc. 0358 | 145 | 1.40 m² | 0.12 m² | 70.2 % | 92.6 % | 15.8 % |  |
+| PHerc. 0191 | 111 | 2.02 m² | 0.16 m² | 67.3 % | 86.1 % | 10.1 % | core destroyed |
+| PHerc. 0813 | 111 | 1.59 m² | 0.10 m² | 70.9 % | 88.6 % | 12.9 % |  |
+| PHerc. 1299 | 51 | 0.15 m² | 0.01 m² | 81.5 % | 79.8 % | 4.1 % | pressed flat, one side broken away |
+| PHerc. 0257 | 106 | 1.23 m² | 0.04 m² | 63.1 % | 86.6 % | 9.2 % | core destroyed |
+| PHerc. 0268 | 162 | 3.06 m² | 0.09 m² | 47.7 % | 75.6 % | 7.9 % | one dense block, only its rim is clear |
+| all | 2,195 | 27.0 m² | 4.6 m² | | | | |
 
 Every number here comes from a script in [bench](bench).
 
@@ -334,8 +412,10 @@ model of the scanner and finer detail (`vctomo` in their names). A place in such
 where it was in the old one, in which all predictions, published segments and windings lie: the
 slices begin up to 77 voxels earlier and are 0.3 % closer together.
 [new_scans.json](docs/new_scans.json) tells for ten scrolls of our list where every point has
-gone, for half of the places to less than a voxel. [newscan.py](bench/newscan.py) has measured
-this, and takes any surface along, one of ours or of anybody else:
+gone, for half of the places to less than a voxel. Where the team has published its own map, for
+the volume of PHerc. 0125 of 2 December, ours differs from it by a quarter of a voxel.
+[newscan.py](bench/newscan.py) has measured this, and takes any surface along, one of ours or of
+anybody else:
 
 ```sh
 python bench/newscan.py move PHerc0813 PHerc0813/windings/w036 w036_new
