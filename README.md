@@ -329,6 +329,18 @@ scrolls no detector has been trained on. Any other weights of the same two netwo
 team's `ink_9um` models or Reader V4, can be given as a file or an address. `--control` reads every
 winding a second time with its layers in reverse order: what still shows then is no ink.
 
+**The scans of 23 December.** The team is making its scans anew from the raw images, with a better
+model of the scanner and finer detail (`vctomo` in their names). A place in such a volume is not
+where it was in the old one, in which all predictions, published segments and windings lie: the
+slices begin up to 77 voxels earlier and are 0.3 % closer together.
+[new_scans.json](docs/new_scans.json) tells for ten scrolls of our list where every point has
+gone, for half of the places to less than a voxel. [newscan.py](bench/newscan.py) has measured
+this, and takes any surface along, one of ours or of anybody else:
+
+```sh
+python bench/newscan.py move PHerc0813 PHerc0813/windings/w036 w036_new
+```
+
 ## Earlier work
 
 - The [spiral fit](https://github.com/ScrollPrize/villa/tree/main/spiral-fitting), the store format
