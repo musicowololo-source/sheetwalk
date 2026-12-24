@@ -133,6 +133,7 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
     """Write every winding of the counted scroll in `folder` as a tifxyz surface. Returns how many."""
     folder = Path(folder)
     field.build(scroll, folder, z_range, log)
+    everything = windings is None
     sense, windings = facts(folder)["spiral_outward_sense"], windings or (1, store.outermost(folder / RAYS))
     z0, z1 = z_range or (0, scroll.shape[0])
     begin, end = int(np.ceil(z0 / SPACING)), int((z1 - 1) // SPACING) + 1
@@ -193,8 +194,11 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
 
     voxel = scroll.facts.get("voxel_size_um")
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        areas = [area for area in pool.map(finish, numbers) if area is not None]
-    log(f"{sum(areas):.0f} cm2 of papyrus")
+        areas = {w: area for w, area in zip(numbers, pool.map(finish, numbers)) if area is not None}
+    log(f"{sum(areas.values()):.0f} cm2 of papyrus")
+    for left in (folder / FOLDER).glob("w[0-9]*") if everything else ():  # by an earlier count
+        if int(left.name[1:]) not in areas:
+            shutil.rmtree(left)
     shutil.rmtree(work)
     return len(areas)
 

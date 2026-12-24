@@ -17,7 +17,7 @@ import numpy as np
 import tifffile
 
 from sheetwalk import reading, rigid
-from sheetwalk.inputs import read_surface, write_surface
+from sheetwalk.inputs import facts, read_surface, write_surface
 
 OFF = 1.1, 1.25, 1.5
 SURE = 80  # percent
@@ -41,9 +41,8 @@ def look(place, again):
     if again:
         points, level = rigid.lay_flat(points, step, level[..., None])
         level = np.nan_to_num(level[..., 0]).clip(0, 100).round().astype(np.uint8)
-        meta = json.loads((place / "meta.json").read_text())
-        voxel = (meta["area_cm2"] / meta["area_vx2"]) ** 0.5 * 1e4 if meta.get("area_cm2") else None
-        write_surface(place, points, meta["uuid"], step, voxel, confidence=level)
+        name = json.loads((place / "meta.json").read_text())["uuid"]
+        write_surface(place, points, name, step, facts(place.parents[1]).get("voxel_size_um"), confidence=level)
     return stretched(points, step, level), json.loads((place / "meta.json").read_text()).get("area_cm2", 0)
 
 

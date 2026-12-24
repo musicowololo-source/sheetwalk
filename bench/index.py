@@ -42,8 +42,8 @@ def look(place):
     """Of one winding: the slice of every point, its papyrus in cm2, where it is sure, and how much of the place
     around every point is, and how many points such a place is wide. What lies beyond the rim counts as nothing."""
     z, level = (tifffile.imread(place / f"{name}.tif") for name in ("z", "confidence"))
-    area, sure = json.loads((place / "meta.json").read_text())["area_cm2"], (z > 0) & (level >= SURE)
-    size = max(round(PLACE / (area / max((z > 0).sum(), 1)) ** 0.5), 1)
+    area, sure = json.loads((place / "meta.json").read_text()).get("area_cm2", 0), (z > 0) & (level >= SURE)
+    size = max(round(PLACE / (area / (z > 0).sum()) ** 0.5), 1) if area else 1
     return z, area, sure, uniform_filter(sure.astype(np.float32), size, mode="constant"), size
 
 

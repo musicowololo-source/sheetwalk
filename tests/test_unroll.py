@@ -23,7 +23,9 @@ STEP = unroll.EVERY * contour.SPACING
 def unrolled(request, tmp_path_factory):
     scroll, out = request.getfixturevalue(request.param), tmp_path_factory.mktemp("out")
     cli.main(["make", str(scroll.folder / "paper.json"), str(out)])
+    (left := out / "windings" / "w999").mkdir(parents=True)  # by an earlier count
     cli.main(["unroll", str(scroll.folder / "paper.json"), str(out)])
+    assert not left.exists()
     return scroll, out
 
 
