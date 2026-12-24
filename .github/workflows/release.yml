@@ -2,8 +2,8 @@ name: Release the scrolls
 
 # Started by hand, this takes the files of finished runs of "Unroll whole scrolls", draws every scroll
 # as one sheet, and puts it all into the draft of a release, which only we see. Started again it adds
-# more scrolls, or puts new files in the place of old ones. Once somebody has looked at all of them,
-# starting it with `publish` makes that draft public as it is.
+# more scrolls, puts new files in the place of old ones, or takes the files of a scroll out. Once
+# somebody has looked at all of them, starting it with `publish` makes that draft public as it is.
 on:
   workflow_dispatch:
     inputs:
@@ -16,6 +16,9 @@ on:
       tag:
         description: Name of the release
         required: true
+      drop:
+        description: Names of scrolls whose files are to leave the draft, as a JSON list
+        default: "[]"
       publish:
         description: Make the draft public
         type: boolean
@@ -96,18 +99,25 @@ jobs:
             test -s "files/$file.tar.xz"
           done
       - name: Begin the draft, or put the files into the one there is
+        env:
+          DROP: ${{ inputs.drop }}
         run: |
           (cd files && sha256sum *) > sums
           options=(--target "$GITHUB_SHA" --notes-file docs/release.md)
+          name() { echo "All windings of $(grep -c -- '-windings.tar.xz$' files/SHA256SUMS) scrolls"; }
           if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
             test "$draft" = true  # what is public stays as it is
             gh release download "$TAG" --pattern SHA256SUMS --output old
+            for scroll in $(jq -r '.[]' <<< "$DROP"); do
+              for file in $(awk '{ print $2 }' old | grep "^$scroll-"); do gh release delete-asset "$TAG" "$file" --yes; done
+              sed -i "/  $scroll-/d" old
+            done
             awk 'NR == FNR {new[$2]; print; next} !($2 in new)' sums old | sort -k 2 > files/SHA256SUMS
             gh release upload "$TAG" files/* --clobber
-            gh release edit "$TAG" "${options[@]}"
+            gh release edit "$TAG" --title "$(name)" "${options[@]}"
           else
             mv sums files/SHA256SUMS
-            gh release create "$TAG" files/* --draft --title "All windings of $(jq length <<< "$SCROLLS") scrolls" "${options[@]}"
+            gh release create "$TAG" files/* --draft --title "$(name)" "${options[@]}"
           fi
           cat files/SHA256SUMS
           echo "::notice title=Release::$(($(wc -l < files/SHA256SUMS) + 1)) files in the draft"
