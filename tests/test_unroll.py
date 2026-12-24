@@ -13,6 +13,7 @@ from PIL import Image
 from sheetwalk import cli, contour, field, flatten, layers, patches, reading, unroll, volumes
 from sheetwalk.inputs import read_surface
 from sheetwalk.kernels import Mask, pack_bricks
+from sheetwalk.numbering import NONE
 
 STEP = unroll.EVERY * contour.SPACING
 
@@ -49,6 +50,23 @@ def test_every_point_lies_on_the_sheet_of_its_winding(unrolled):
         # past its end a winding goes on for a little, there it has the number of the next one
         off = (scroll.winding(points[seen]) - number + 0.5) % 1 - 0.5
         assert np.abs(off).max() < 0.15
+
+
+def test_there_are_no_windings_where_no_crossing_has_a_number(unrolled, tmp_path, monkeypatch):
+    """So it is at the ends of many scrolls, and it may be so for a whole zone of the winding field."""
+    (scroll, out), again = unrolled, tmp_path / "again"
+    shutil.copytree(out, again, ignore=shutil.ignore_patterns("windings", "winding_field"))
+    for shard in (again / "winding_inference").glob("*/"):
+        z = np.load(shard / "ray_origin_zyx.npy")[:, 0]
+        winding = np.load(shard / "crossing_winding.npy")
+        winding[np.repeat(z < 150, np.diff(np.load(shard / "crossing_offsets.npy")))] = NONE
+        np.save(shard / "crossing_winding.npy", winding)
+    for module, name, value in [(field, "ZONE", 72), (field, "OVER", 24), (unroll, "PART", 8), (unroll, "BEYOND", 20)]:
+        monkeypatch.setattr(module, name, value)
+    cli.main(["unroll", str(scroll.folder / "paper.json"), str(again), "--windings", "1", "14"])
+    assert not (again / "winding_field" / "zone_00000.npy").exists()
+    z = surfaces(again)[7][..., 0]
+    assert np.nanmin(z) > 72 and np.isfinite(z[np.nanmean(z, 1) > 160]).mean() > 0.9
 
 
 def test_a_winding_is_as_long_as_its_way_around(unrolled):

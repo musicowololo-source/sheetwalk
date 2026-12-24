@@ -38,6 +38,7 @@ LOOSE = 1e-3  # weight of the slope where there is no papyrus: none is expected
 AIR = 0.02  # weight outside the scroll: there the field goes on growing, or windings that leave could not return
 SECTORS = 72  # directions in which the end of the papyrus is looked for
 UNIT_CELL, UNIT_MOST, UNIT_PRIOR = 192.0, 300, 30.0  # see `density_unit`
+FEWEST = 100  # numbered crossings that a zone must have, there may be none at the ends of a scroll
 ZONE, OVER = 576, 96  # voxels along z solved at once, and how far a zone goes beyond on both sides
 AROUND = 300  # voxels around the seeds of all rays that the field covers
 FOLDER, STEPS_STORED = "winding_field", 200  # where zones are kept, as whole numbers of this many steps per winding
@@ -335,13 +336,15 @@ def _outside(points, papyrus, axis):
 
 
 def solve(points, number, ray, axis, sense, fields, z_range, box=None, log=print):
-    """The winding field of a zone.
+    """The winding field of a zone, or None where next to no crossing has a number.
 
     points, number, ray: the crossings of a store with their winding numbers and rays
     fields: the Lasagna fields as `volumes.Window` gives them, for z_range
     box: y0, y1, x0, x1 to cover (default: all crossings)
     """
     known = (number > NONE) & (points[:, 0] >= z_range[0]) & (points[:, 0] < z_range[1])
+    if known.sum() < FEWEST:
+        return None
     order = np.argsort(points[known, 0], kind="stable")
     x, turns = points[known].astype(float), angles(points[known].astype(float), axis, sense) / (2 * np.pi)
     if box is None:
@@ -412,6 +415,9 @@ def build(scroll, folder, z_range=None, log=print):
         log(f"winding field from z {z} to {z + ZONE}")
         sense = numbering["spiral_outward_sense"]
         field = solve(points, rays["winding"], ray, scroll.axis, sense, fields, reach(z), box, log)
+        if field is None:
+            log("no numbered crossings there, so no windings")
+            continue
         part = _zone(out, z).with_suffix(".part")
         with open(part, "wb") as file:
             np.save(file, np.round(field.values * STEPS_STORED).astype(np.int16))

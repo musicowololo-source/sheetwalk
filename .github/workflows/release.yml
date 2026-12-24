@@ -1,16 +1,15 @@
 name: Release the scrolls
 
-# Started by hand, this takes the files of a finished run of "Unroll whole scrolls", draws every
-# scroll as one sheet, and puts it all into a release. Without `publish` it only shows what would go
-# into it.
+# Started by hand, this takes the files of finished runs of "Unroll whole scrolls", draws every scroll
+# as one sheet, and puts it all into a release. Without `publish` it only shows what would go into it.
 on:
   workflow_dispatch:
     inputs:
-      run:
-        description: Number of that run
+      runs:
+        description: Numbers of those runs, the first that has a file of a scroll gives it
         required: true
       scrolls:
-        description: Names of its scrolls, as a JSON list
+        description: Names of the scrolls, as a JSON list
         required: true
       tag:
         description: Name of the release
@@ -29,6 +28,7 @@ defaults:
 
 env:
   GH_TOKEN: ${{ github.token }}
+  RUNS: ${{ inputs.runs }}
 
 jobs:
   sheet:
@@ -48,13 +48,11 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install .
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ${{ matrix.scroll }}-*
-          merge-multiple: true
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
-      - run: for part in count windings; do tar -xJf "$NAME-$part.tar.xz"; done
+      - run: |
+          for part in count windings; do
+            for run in $RUNS; do gh run download "$run" -n "$NAME-$part" && break; done
+            tar -xJf "$NAME-$part.tar.xz"
+          done
       - name: Draw it as one sheet, with its text where there is a 3D ink map
         run: |
           map=$(grep -A 9 "\"$NAME\"" sheetwalk/scrolls.json | grep -q ink_map && echo --map || true)
@@ -82,13 +80,13 @@ jobs:
           pattern: "*-sheet"
           path: files
           merge-multiple: true
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: "*-{count,windings,patches}"
-          path: files
-          merge-multiple: true
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
+      - env:
+          SCROLLS: ${{ inputs.scrolls }}
+        run: |
+          for file in $(jq -r '.[] + ("-count", "-windings", "-patches")' <<< "$SCROLLS"); do
+            for run in $RUNS; do gh run download "$run" -n "$file" -D files && break; done
+            test -s "files/$file.tar.xz"
+          done
       - run: cd files && sha256sum * > SHA256SUMS && ls -l
       - run: echo "::notice title=Release::$(ls files | wc -l) files, $(du -sm files | cut -f1) MB"
       - if: inputs.publish

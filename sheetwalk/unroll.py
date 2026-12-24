@@ -28,6 +28,7 @@ from .contour import SPACING, trace
 from .flatten import lay_flat
 from .inputs import RAYS, facts, write_surface
 from .kernels import _surface_at
+from .numbering import NONE
 from .volumes import Window, walk
 
 PULL = ((6.0, 5.0), (6.0, 3.5), (5.0, 2.5), (4.5, 1.8), (4.0, 1.2))  # reach in voxels, width of the smoothing in points
@@ -159,8 +160,8 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
                 out["laid"] = place[own][-OVER:].astype(np.float32)
                 return out, (seen[own] & kept).sum(), kept.sum()
 
-            done, on, total = {}, 0, 0
-            for w, answer in zip(numbers, pool.map(work_on, numbers if here else ())):
+            done, on, total, counted = {}, 0, 0, here and (rays["winding"] != NONE).any()
+            for w, answer in zip(numbers, pool.map(work_on, numbers if counted else ())):
                 if answer is not None:
                     done |= {f"{key}_{w}": array for key, array in answer[0].items()}
                     on, total = on + answer[1], total + answer[2]
