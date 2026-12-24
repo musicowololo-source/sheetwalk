@@ -58,6 +58,8 @@ jobs:
             tar -xJf "$NAME-$part.tar.xz"
           done
       - name: Draw it as one sheet, with its text where there is a 3D ink map
+        timeout-minutes: 12
+        continue-on-error: true  # a scroll without its picture is better than none
         run: |
           map=$(grep -A 9 "\"$NAME\"" sheetwalk/scrolls.json | grep -q ink_map && echo --map || true)
           sheetwalk read "$NAME" "$NAME" --overview --join $map
