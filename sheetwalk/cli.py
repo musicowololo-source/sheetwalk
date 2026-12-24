@@ -82,7 +82,7 @@ def read(args):
     counted(scroll, out)
     (out / "read").mkdir(exist_ok=True)
     if args.overview:
-        picture, pixel = reading.overview(scroll, out, args.windings)
+        picture, pixel = reading.overview(scroll, out, args.windings, args.join)
         reading.save(reading.stretched(picture.astype(np.float32)), out / "read" / "overview.png", pixel)
         return log(f"{out / 'read' / 'overview.png'}, {pixel:.0f} um per pixel")
     detectors = {}
@@ -170,7 +170,9 @@ def main(argv=None):
     read_ = commands.add_parser("read", help="draw unrolled windings the way one reads them: the papyrus, and its ink")
     read_.add_argument("--windings", nargs=2, type=int, metavar=("FROM", "TO"), help="only these (default: all)")
     read_.add_argument(
-        "--overview", action="store_true", help="draw only one small picture, with all windings side by side"
+        "--overview",
+        action="store_true",
+        help="draw only one small picture: all windings side by side, with --join as one sheet",
     )
     read_.add_argument(
         "--join", action="store_true", help="draw them as one strip too: a line of text runs on from one to the next"

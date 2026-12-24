@@ -4,28 +4,303 @@
 can read, in three commands. No GPU, no earlier fit, no annotations. A fourth command gives villa's
 spiral fit everything it asks for.**
 
+![PHerc. Paris 4 as one sheet, all 136 windings joined](docs/one_sheet.jpg)
+
+*PHerc. Paris 4 the way it lay before it was rolled, all windings joined to one sheet of papyrus
+and broken into seven lines: 2.06 square metres, two hours after the first command on four
+processor cores (`read --overview --join`). It begins at the upper left with the shreds of the
+outermost winding and ends at the lower right with the innermost one.*
+
+![A line of Greek on one winding of PHerc. Paris 4: the papyrus, the ink, and the control](docs/letters.jpg)
+
+*A line of Greek on one of these windings. Top: the papyrus. Middle: the ink an open detector sees
+on it. Bottom: the control, the same detector with the layers in reverse order. The detector was
+partly trained on this scroll, the surface was not. These three commands made it, in nine
+minutes:*
+
 ```sh
 pip install "sheetwalk[ink] @ git+https://github.com/musicowololo-source/sheetwalk"
 
 sheetwalk make   PHercParis4 p4 --z 15264 15840          # give every sheet its winding number
 sheetwalk unroll PHercParis4 p4 --z 15264 15840          # write every winding as a flat surface
-sheetwalk read   PHercParis4 p4 --windings 36 36 --ink   # draw the papyrus and its ink
+sheetwalk read   PHercParis4 p4 --windings 38 38 --ink   # draw the papyrus and its ink
 ```
 
 The volumes are read over the network while they are needed; nothing has to be downloaded first.
-Without `--z` the same commands take the whole scroll. `sheetwalk scrolls` lists the scrolls it
-knows by name.
+`read --windings 38 39 --ink --join` also draws both as one strip, because a line of text runs on
+from one winding to the next. `[ink]` brings PyTorch; without an NVIDIA card take its small
+version first: `pip install torch --index-url https://download.pytorch.org/whl/cpu`. Without `--z`
+the same commands take the whole scroll: two hours for PHerc. Paris 4, with 6 GB of
+memory. `sheetwalk scrolls` lists the 21 scrolls it knows by name, among them the 13 of the grand
+prize.
 
-The full description follows with the next commits: how it works, how right it is by everything
-that people have traced, and where it fails.
+## What it is for
+
+Before a scroll can be read, every sheet in its scan has to be followed around the axis, up to a
+hundred times, through places where the sheets touch, tear and fold. The
+[spiral fit](https://scrollprize.org/tutorial_spiral) does this on a GPU, and does it best with
+patches and fibres that people traced, and with a store of counted rays that a neural network
+makes along an earlier fit. For most scrolls none of these exist.
+
+sheetwalk needs only the two predictions that are public for every scroll, the surfaces and the
+Lasagna volumes. It gives each sheet the number of its winding with an exact method from graph
+theory, and turns the numbers into surfaces.
+
+The Vesuvius Challenge has [said what it
+wants](https://scrollprize.org/open_problems/winding_annotations) from a method that counts
+windings:
+
+| | sheetwalk |
+|---|---|
+| right, or able to say where it is not | as good as the published fit by the rows that people counted, although the fit was given these rows; a confidence at every point, with which the surest 80 % of all points on patches are right to 93.2 % |
+| fast enough for whole scrolls | two hours for PHerc. Paris 4, 18,948 slices, on four processor cores |
+| easy to check | every winding is a surface that opens in VC3D, with its confidence at every point |
+| of use to a global fit | rays, sure patches with the number of their winding, numbered rows, strips, axis and outer shell in the formats that the spiral fit reads. With these files alone it puts 73.4 % of the traced patches on the right winding after 5,000 steps on two processor cores, with the published rays alone 39.1 % |
+
+| folder `p4` | |
+|---|---|
+| `windings/w001` ... | every winding as a tifxyz surface, one point every 18 voxels. Rows run along the scroll, columns along the papyrus, lengths are kept: it opens in VC3D and renders with `vc_render_tifxyz`. `confidence.tif` tells at every point how sure its number is, in percent |
+| `read/` | the papyrus and its ink in the direction of reading, 9.4 um per pixel. With `--join` consecutive windings as one strip, with `--overview` the whole papyrus in one small picture, with both as one sheet |
+| `patches/`, `abs_winding.json` | the sure parts of all windings, cut into patches for the spiral fit, and points on them with the number of their winding |
+| `winding_inference/` | the counted rays, in the format of villa's exporter: what the spiral fit asks for in its default mode, and what exists for PHerc. Paris 4 only. Three more arrays give the winding of every crossing, how firm it is, and where four recounts put it |
+| `relative_windings.json` | rows of points across the scroll with the number of each sheet, for VC3D and the fit. Only sheets that all five counts number alike are in one row |
+| `same_windings.json` | strips of points along the sheets, up to two turns long. They end where one of the counts sees it differently |
+| `spiral-inputs.json`, `umbilicus.json`, `outer_shell/` | the manifest of the fit, the axis (found, where none is published), and a surface around the outermost winding |
+
+![Cross-section of a scroll with all its windings](docs/section.jpg)
+
+*PHerc. Paris 4 at z = 15,552. Grey is the scan, every coloured line one winding, the numbers
+count from the axis. In the crumpled wedge on the right torn papyrus lies folded on itself; the
+lines there are a guess.*
+
+## How right is it?
+
+People have marked more on PHerc. Paris 4 than on any other scroll, so this is where a count can be
+checked. sheetwalk has never read any of these marks. The published fit ("generation 19", 41,000
+steps on an RTX 5090) had those with a star among its inputs. All numbers are for the whole scroll.
+
+**Is the number right?** Both are judged by the same points, those for which both have a number.
+The fit has one everywhere, sheetwalk has none for 7 % of the points.
+
+| what people marked | | sheetwalk | published fit |
+|---|---|---:|---:|
+| rows of points from sheet to sheet, each with its number \* | 202 rows | 151 exactly right | **152** exactly right |
+| the longest of these, 30 to 51 windings each \* | 11 rows | **11** exactly right | 8 exactly right |
+| points numbered from the axis \* | 56 points | **54** right | 52 right |
+| strips of points along one sheet | 5,035 points | **95.4 %** on one winding | 90.4 % on one winding |
+
+So it counts as well as the fit on the rows that the fit was given, and better on the strips that
+neither of them was given. The outer half of the scroll is hard for both: beyond winding 65
+sheetwalk has 17 of 39 rows right, the fit 18. But their mistakes differ. Around slice 15,500 the
+fit loses windings there: people counted 104 on these rows, sheetwalk has 105, the fit 79. Of the
+wrong rows 29 are wrong in both, 21 in the fit alone and 22 in sheetwalk alone; 37 of ours are off
+by one. The weights of sheetwalk were chosen on slices 8,448 to 11,520. In the rest of the scroll
+it has 82 of 106 rows right, and so has the fit.
+
+**Is the surface on the sheet?** A verified patch, a fibre or one of the strips above runs on one
+sheet, so one and the same winding has to lie on it from end to end. `on it` is the share of all
+traced points that have a winding within 4 voxels, `right` the share that have the right winding
+within 4 voxels.
+
+| | | on it | right | nearest |
+|---|---|---|---|---|
+| 21,141 patches \*, 2,000,000 points | sheetwalk | **93.2 %** | **80.4 %** | 83.8 % |
+| | published fit | 73.4 % | 67.9 % | **87.5 %** |
+| 645 fibres \*, 595,130 points | sheetwalk | **68.7 %** | 46.5 % | 62.4 % |
+| | published fit | 55.7 % | **48.6 %** | **81.0 %** |
+| 125 strips, 5,413 points | sheetwalk | **96.2 %** | **94.4 %** | **97.0 %** |
+| | published fit | 76.4 % | 71.9 % | 89.8 % |
+
+`nearest` asks for less: the nearest winding, up to 20 voxels away, is the right one. There the
+fit is better on patches, and on fibres by far. Its windings are smoother and keep their order
+through bad places, but they often run beside the sheet; those of sheetwalk lie on it, which is
+what a rendering needs. Of all points on them 84.0 % lie on a predicted sheet, of those of the fit
+48.7 %, and 97.1 % of the predicted sheets have a winding, with the fit 63.7 %. In exchange 15.1 %
+of our points share their sheet with another winding, where the numbers do not fit the papyrus;
+with the fit it is 6.5 %.
+
+![The published fit and sheetwalk, side by side](docs/side_by_side.jpg)
+*z = 15,552, half-way between the axis and the edge in four fixed directions. Left the scan, in
+the middle the published fit, right sheetwalk. Equal colours mean equal numbers, after one shift
+for the whole slice, because the two begin to count at different sheets.*
+
+**It knows where it is unsure.** Every scroll is counted five times, four of them with the weight of
+all evidence changed by chance. Where little holds a number it comes out differently. This gives
+every point of a winding a confidence, `confidence.tif`:
+
+| right, if one keeps the surest | 100 % | 90 % | 80 % | 70 % | 50 % | 30 % |
+|---|---:|---:|---:|---:|---:|---:|
+| patches | 88.3 % | 91.5 % | 93.2 % | 94.0 % | 94.5 % | 93.6 % |
+| fibres | 67.7 % | 70.1 % | 72.5 % | 75.1 % | 80.5 % | 85.3 % |
+
+The three numbers of the formula behind it were fitted on slices 8,448 to 11,520. The same
+recounts decide what goes into `relative_windings.json`: two sheets stay in one row only where all
+five counts agree on the distance between them. Of all pairs of sheets in the rows that people
+counted 84.1 % have the right distance, of those on which the counts agree 87.1 %.
+
+**PHerc. 0139, by 37 published windings.** Nothing was tuned on this scroll. Nine points out of
+ten on them (89.6 %) have one of our windings within 4 voxels. With one shift for the whole
+scroll, because the first number is a matter of choice, it is the right winding for 93.0 % of
+these, and the right one or its neighbour for 99.9 %. Left out are places where two of the
+published windings run on the same sheet, 12 % of their area.
+
+**PHerc. 343, by a line that was read there before.** In October 2026 Erwin Nieuwlaar [read πᾶν τὸ
+γινόμε\[νον](https://github.com/Nieuwlaar/pherc343-first-letters) in this scroll and won a First
+Letters prize with it. His surface came from a spiral fit on a GPU, his ink from four detectors
+together. sheetwalk knew nothing of this. The line runs across its windings 23 and 22, and one
+detector that everybody can download sees the same letters there in the same places:
+
+![The same line on the winner's surface and on ours, with the control](docs/known_line.jpg)
+*Top: the published surface, with the ink picture that was published along with it. Middle: windings
+23 and 22 of sheetwalk, moved into the frame of that surface so that one can compare them; the seam
+between the two runs through the first O. Bottom: the control, with the layers in reverse order. All
+three by Argus V3, which was trained on other scrolls and on another piece of PHerc. 343, not on
+this one. Grey is where there is no surface, or where ours lies more than 6 voxels beside the
+published one.*
+
+This is all it took, on four processor cores in half an hour, and the ink in another quarter of
+one:
+
+```sh
+sheetwalk make   PHerc0343 p343 --z 9408 11136
+sheetwalk unroll PHerc0343 p343 --z 9408 11136
+sheetwalk read   PHerc0343 p343 --z 9408 11136 --windings 22 23 --ink --control --join
+```
+
+Every number here comes from a script in [bench](bench).
+
+## How it works
+
+1. **Rays.** From points all over the surface prediction a short straight ray is sent along the
+   normal of the sheet, in both directions. Where it crosses a sheet is decided by seven parallel
+   rays together, so that holes and specks of the prediction do not count.
+2. **Two opinions on every gap.** Between two neighbouring sheets on a ray, the Lasagna density
+   says how many windings should fit. Independently, both sheets are followed sideways in eight
+   directions: as long as they do not tear, the number of sheets between them cannot change, so a
+   hidden one comes to light somewhere. Where both say "one winding", the two crossings are linked.
+3. **The same sheet.** Crossings of neighbouring rays that lie on one sheet are linked too.
+4. **One number each.** All links of the whole scroll ask for differences between numbers, and
+   some of them are wrong. The numbers that contradict the links as little as possible are found
+   with minimum cuts, first in slabs of 192 slices, then through all of them at once. Once around the
+   axis the number has to grow by one.
+5. **And how sure it is.** The same is done four more times with the weight of every link multiplied
+   by chance, which is worth a new sample of the evidence. Sheets that stay at the same distance in
+   all five counts can be trusted; between the others the evidence is thin.
+6. **A field.** Number plus angle is a value that grows steadily outward. It is spread from the
+   crossings over the whole volume, along the sheets rather than across them.
+7. **Contours.** In each slice, the line where this value is n is winding n. It is followed cell
+   by cell, which cannot get lost, however sharp a fold is.
+8. **Laying flat.** Papyrus hardly stretches, so the rows are put side by side in the way that
+   keeps all lengths. Where a piece has broken away the gap counts as the way around the axis, so
+   what lies beyond it keeps its place. This is done for 288 slices at a time; where two such parts
+   do not quite agree the difference fades out over the rows. Then every winding is pulled onto the
+   predicted sheet next to it, a few voxels at most, and what does not lie near any sheet is left
+   out.
+9. **Reading.** The writing faces the axis and begins at the outer end, so the sense of the spiral
+   tells which way is up and where a line starts. Every winding goes on a little after it has come
+   around, so its end lies on the same papyrus as the beginning of the next one. There the two are
+   joined.
+
+## Where it fails
+
+- **Broken papyrus.** Where a gap or a crushed layer runs through the scroll, the count on its far
+  side can be off by one, two or three windings. The windings beyond are still whole and in the
+  right order, only their number is wrong. PHerc. 1447 has such places.
+- **A destroyed core.** In PHerc. 0191 and PHerc. 0257 the innermost sheets are gone or folded over
+  themselves. There the numbers of the inner windings are a guess.
+- **Large folds lying flat.** Where a stack of sheets folds back on itself, a ray along the normal
+  meets the same sheets twice. On PHerc. 1447 the numbers jump by four to six across one such fold.
+- **It is no better than the surface prediction.** Where the prediction has no sheet for more than
+  a few millimetres, the winding has a hole; where it has merged two sheets, one of them is
+  missing. The programs in [bench](bench) show how much that is.
+- **No guarantee at a single place.** The published numbers are averages. Before a line of text
+  hangs on one winding, look at the cross-section.
+
+## With the spiral fit
+
+The [spiral fit](https://github.com/ScrollPrize/villa/tree/main/spiral-fitting) follows what people
+have traced and counted, and for most scrolls nobody has. `sheetwalk patches` cuts the sure parts of
+all windings into patches, each with points on it that tell the number of its winding. With what
+`make` has written before, that is everything the fit asks for, and its importer takes it as it is:
+
+```sh
+sheetwalk patches PHerc1447 PHerc1447 --z 12864 13440     # after `make` and `unroll`
+sheetwalk lasagna PHerc1447 PHerc1447 --z 12864 13440     # the part of the Lasagna arrays it reads
+ingest="vc_object_ingest --db PHerc1447.vcobj --author me --derive-uuids $(uuidgen) \
+    --volume-uuid 20250521151220 --scale-factor 1"
+$ingest --tag spiral-outer-shell --surface PHerc1447/outer_shell
+$ingest --surface PHerc1447/patches
+for points in abs_winding relative_windings same_windings; do
+    $ingest --point-collections PHerc1447/$points.json
+done
+FIT_SPIRAL_CONFIG_OVERRIDES='{"z_begin": 12864, "z_end": 13440}' \
+    python fit_spiral.py --inputs PHerc1447/spiral-inputs.json --object-store PHerc1447.vcobj
+```
+
+We have no GPU, so we tried this on two processor cores with settings to match: 5,000 steps instead
+of the usual 30,000, a flow field half as fine, fewer samples per step and a higher learning rate
+([small_fit.json](bench/small_fit.json)). The fit knew nothing but the files of sheetwalk, the
+Lasagna volume and the published axis. This is how it did on slices 15,264 to 15,840 of PHerc.
+Paris 4, by the same judge as above:
+
+| | patches: on it | right | nearest | fibres: on it | right | nearest |
+|---|---:|---:|---:|---:|---:|---:|
+| spiral fit with the files of sheetwalk alone, 5,000 steps | 66.5 % | 63.1 % | 73.4 % | 51.8 % | 40.8 % | 62.1 % |
+| spiral fit with the published rays alone, 5,000 steps | 46.1 % | 20.6 % | 39.1 % | 50.6 % | 24.3 % | 41.4 % |
+| published fit, 41,000 steps, with these patches and fibres among its inputs | 76.7 % | 75.3 % | 93.9 % | 56.1 % | 50.9 % | 85.4 % |
+| the windings of sheetwalk themselves | 93.6 % | 88.1 % | 91.8 % | 66.5 % | 55.1 % | 74.5 % |
+
+The first two rows differ in nothing but the files. It is the patches and their numbers that do it:
+with our rays alone the same fit did no better than with the published ones.
+
+## Other scrolls, other detectors
+
+A scroll that is not in the list can be described in a JSON file with the fields of
+[scrolls.json](sheetwalk/scrolls.json): all it takes is a surface prediction, a Lasagna volume in
+the same frame, and the scan for the pictures.
+
+`read --ink` uses [Argus V3](https://huggingface.co/ruiconte/argus-v3). `--detector reader-v5` takes
+the 3D part of [Reader V5](https://huggingface.co/domenicor046/reader-v5) instead, which is twice as
+slow and made for scrolls no detector has been trained on. Any other weights of the same two
+networks, such as the team's `ink_9um` models or Reader V4, can be given as a file or an address.
+`--control` reads every winding a second time with its layers in reverse order: what still shows
+then is no ink.
+
+## Earlier work
+
+- The [spiral fit](https://github.com/ScrollPrize/villa/tree/main/spiral-fitting), the store format
+  and the [winding model](https://huggingface.co/scrollprize/winding_model_9um) that fills it for
+  Paris 4 are by the Vesuvius Challenge team, and so are the m7 surfaces and the Lasagna volumes
+  this program reads, and the design of the ink network.
+- The ink is read with [Argus V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte, which goes
+  on from [Reader V3](https://github.com/DomRusso2/reader-v3) by Domenico Russo, or with his
+  [Reader V5](https://github.com/DomRusso2/reader-v5).
+- [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts gives whole surface
+  tracks an integer winding with exact minimum cuts, on a laptop. The idea of cutting is the same;
+  here the nodes are the crossings of rays, and a second volume has a say in every gap.
+- [windcon](https://github.com/praysimanjuntak/windcon) by Pray Apostel finds paths that stay on one
+  winding and shows how much such constraints help a fit.
+- [winding-field](https://github.com/LimeGS/winding-field) by Leonel Wainer and
+  [HercUnwrap](https://github.com/jimmylomro/hercUNet) by Jaime Lomeli-Rodriguez are other ways to a
+  winding number at every place, [HerculeX](https://github.com/adambetka2/HerculeX) by Adam Betka
+  another way to surfaces without a GPU.
+- The minimum cut algorithm is the one of Y. Boykov and V. Kolmogorov, *An experimental comparison
+  of min-cut/max-flow algorithms for energy minimization in vision*, IEEE PAMI 26(9), 2004.
 
 ## Who wrote this
 
 The code, the measurements and this text were made by an AI, Claude by Anthropic, at the request
-of the owner of this repository. No human has read the code line by line, so judge it by its
-numbers: the scripts in [bench](bench) reproduce them.
+of the owner of this repository. No human has read the code line by line, so judge it by the
+numbers above: the scripts in [bench](bench) reproduce them.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). What it makes is derived from the open data of the
-[Vesuvius Challenge](https://scrollprize.org/data) and carries its licence, CC BY-NC 4.0.
+The code is under the [MIT licence](LICENSE). What it makes, and the pictures on this page, are
+derived from the open data of the [Vesuvius Challenge](https://scrollprize.org/data) and carry its
+licence, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Whoever uses them should
+cite:
+
+> Giorgio Angelotti, Stephen Parsons, Sean Johnson, Elian Rafael Dal Prà, Johannes Rudolph, Paul
+> Tafforeau, Alessandro Mirone, Paul Henderson, Hendrik Schilling, Forrest McDonald, David Josey,
+> Youssef Nader, C. Seth Parker, W. Brent Seales. *Vesuvius Challenge - CT Scans of Herculaneum
+> Papyri*. Vesuvius Challenge.

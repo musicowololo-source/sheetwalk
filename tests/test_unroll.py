@@ -140,6 +140,26 @@ def test_a_line_runs_on_from_one_winding_to_the_next(unrolled):
     assert column == pytest.approx(end - marked, abs=20)
 
 
+def test_a_seam_may_run_aslant(unrolled):
+    inner, outer = (surfaces(unrolled[1])[number] for number in (6, 7))
+    straight = reading.seam(inner, 0, outer, 0, STEP)[0]
+    shift = np.arange(len(inner))
+
+    def aslant(points):
+        moved = np.full((len(points), points.shape[1] + shift[-1], 3), np.nan)
+        for row, (line, by) in enumerate(zip(points, shift)):
+            moved[row, by : by + len(line)] = line
+        return moved
+
+    way, first = reading.seam(aslant(inner), 0, aslant(outer), 0, STEP)
+    assert np.abs(way - straight).max() < 0.1
+    assert np.median(first) == pytest.approx(np.median(shift), abs=1)
+    # torn off beside the seam in half of the rows: the windings lie near each other there, but it is not one sheet
+    torn = len(inner) // 2
+    inner[:torn, -30:], outer[:torn, :-30] = np.nan, np.nan
+    assert np.abs(reading.seam(inner, 0, outer, 0, STEP)[0] - straight).max() < 2
+
+
 def test_the_overview_begins_with_the_outermost_winding(unrolled, monkeypatch):
     scroll, out = unrolled
     monkeypatch.setattr(reading, "COARSER", 0)  # the scan of the test has one resolution only
@@ -160,6 +180,17 @@ def test_the_overview_begins_with_the_outermost_winding(unrolled, monkeypatch):
     assert (lines[: len(picture)] == picture[:, :wide]).all()
     cli.main(["read", str(scroll.folder / "paper.json"), str(out), "--overview"])
     assert (out / "read" / "overview.png").exists()
+
+
+def test_the_overview_can_be_one_sheet(unrolled, monkeypatch):
+    scroll, out = unrolled
+    monkeypatch.setattr(reading, "COARSER", 0)
+    monkeypatch.setattr(reading, "SHAPE", 1e9)
+    sheet = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out, join=True)[0]
+    turns = np.array([min(surfaces(out)), max(surfaces(out)) + 1 + contour.OVERLAP, scroll.mark["winding"] + 0.15])
+    begin, end, marked = np.pi * scroll.spacing * turns**2 / STEP
+    assert sheet.shape[1] == pytest.approx(end - begin, rel=0.03)
+    assert np.nonzero(sheet > 180)[1].mean() == pytest.approx(end - marked, rel=0.03)
 
 
 def test_sure_pieces_know_their_winding(unrolled):
