@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import count, product
 from pathlib import Path
 
+import numba as nb
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
@@ -291,16 +292,14 @@ def seam(inner, before, outer, low, step, usual=None):
     ends = np.maximum(last - width, 0) + np.arange(width)
     starts = np.minimum(first, outer.shape[1] - width) + np.arange(width)
     a, b = np.take_along_axis(inner, ends[..., None], 1), np.take_along_axis(outer, starts[..., None], 1)
-    away = np.linalg.norm(a[:, :, None] - b[:, None], axis=-1)
-    away[np.isnan(away)] = np.inf
-    nearest = away.argmin(2)
+    nearest, away = closest(a, b)
     toward, ahead = np.take_along_axis(b, nearest[..., None], 1) - a, np.gradient(a, axis=1)
     beside = (toward * ahead).sum(-1) / (ahead**2).sum(-1)
     apart = np.linalg.norm((toward - beside[..., None] * ahead)[..., 1:], axis=-1)
     found = ends + beside - np.take_along_axis(starts, nearest, 1)
     usual = usual or longest  # where found is near 0 instead, one winding lies on the other
     around = (found > LEAST * usual) & (np.abs(found - usual) < max(TURN[0], TURN[1] * usual))
-    met = (away.min(2) < step) & (apart < SAME) & around
+    met = (away < step) & (apart < SAME) & around
     found = np.where(met, found, np.nan)
     seen = met.any(1)
     if not seen.any():
@@ -308,6 +307,23 @@ def seam(inner, before, outer, low, step, usual=None):
     lines = np.nanmedian(found[seen], 1), first[seen, 0]
     lines = [np.interp(np.arange(low, low + tall), np.flatnonzero(seen) + begin, line) for line in lines]
     return [gaussian_filter1d(line, STEADY, mode="nearest") for line in lines]
+
+
+@nb.njit(parallel=True, cache=True)
+def closest(a, b):
+    """For every point in the rows of a the nearest one in the same row of b, and how far away that is.
+
+    A table of all distances would need more memory than there is where a winding is very long.
+    """
+    nearest, away = np.zeros(a.shape[:2], np.int64), np.full(a.shape[:2], np.inf)
+    for i in nb.prange(len(a)):
+        for j in range(a.shape[1]):
+            z, y, x = a[i, j]
+            for k in range(b.shape[1]):
+                gap = (b[i, k, 0] - z) ** 2 + (b[i, k, 1] - y) ** 2 + (b[i, k, 2] - x) ** 2
+                if gap < away[i, j]:  # never where one of the two is not known
+                    nearest[i, j], away[i, j] = k, gap
+    return nearest, np.sqrt(away)
 
 
 def overview(scroll, folder, windings=None, join=False, files=None, ink_map=None, pixel=None):
