@@ -1,7 +1,8 @@
 name: Release the scrolls
 
 # Started by hand, this takes the files of finished runs of "Unroll whole scrolls", draws every scroll
-# as one sheet, and puts it all into a release. Without `publish` it only shows what would go into it.
+# as one sheet, and puts it all into the draft of a release, which only we see. Once somebody has
+# looked at the files, starting it again with `publish` makes that draft public as it is.
 on:
   workflow_dispatch:
     inputs:
@@ -15,7 +16,7 @@ on:
         description: Name of the release
         required: true
       publish:
-        description: Create the release
+        description: Make the draft public
         type: boolean
         default: false
 
@@ -29,9 +30,11 @@ defaults:
 env:
   GH_TOKEN: ${{ github.token }}
   RUNS: ${{ inputs.runs }}
+  TAG: ${{ inputs.tag }}
 
 jobs:
   sheet:
+    if: ${{ !inputs.publish }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -67,7 +70,7 @@ jobs:
             ${{ matrix.scroll }}-text.jpg
           compression-level: 0
 
-  release:
+  draft:
     needs: sheet
     runs-on: ubuntu-24.04
     permissions:
@@ -89,9 +92,14 @@ jobs:
           done
       - run: cd files && sha256sum * > SHA256SUMS && ls -l
       - run: echo "::notice title=Release::$(ls files | wc -l) files, $(du -sm files | cut -f1) MB"
-      - if: inputs.publish
-        env:
-          TAG: ${{ inputs.tag }}
-        run: |
-          gh release create "$TAG" files/* --target "$GITHUB_SHA" --title "All windings of 20 scrolls" \
+      - run: |
+          gh release create "$TAG" files/* --draft --target "$GITHUB_SHA" --title "All windings of 20 scrolls" \
             --notes-file docs/release.md
+
+  publish:
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

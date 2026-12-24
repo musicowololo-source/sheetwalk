@@ -4,35 +4,71 @@
 can read, in three commands. No GPU, no earlier fit, no annotations. A fourth command gives villa's
 spiral fit everything it asks for.**
 
-![PHerc. Paris 4 as one sheet, all 136 windings joined](docs/one_sheet.jpg)
+![The last three columns of PHerc. Paris 4](docs/end_of_the_book.jpg)
 
-*PHerc. Paris 4 the way it lay before it was rolled, all windings joined to one sheet of papyrus
-and broken into seven lines: 2.06 square metres, two hours after the first command on four
-processor cores (`read --overview --join`). It begins at the upper left with the shreds of the
-outermost winding and ends at the lower right with the innermost one.*
+*The end of PHerc. Paris 4: its last three columns, 24 cm of papyrus on windings 17 to 9, joined
+here. οὔτε καθόλου περὶ ἡδονῆς, "nor about pleasure in general", stands in the fourth and fifth
+line of the middle column, where the [edition of
+2024](https://www.iris.unina.it/handle/11588/985203) has it. On the right the text ends with a
+sign in the margin, and the rest of the papyrus is blank. These surfaces were found without
+anything that people have traced. The ink on them is the 3D ink map that the Vesuvius Challenge
+team has [published](https://scrollprize.org/data_browser/PHercParis4) for this scroll. Drawing it
+takes 39 seconds (`read --windings 9 17 --join --map --pixel 38.4`).*
 
-![A line of Greek on one winding of PHerc. Paris 4: the papyrus, the ink, and the control](docs/letters.jpg)
+![All of PHerc. Paris 4 as one sheet, with its text](docs/whole_text.jpg)
 
-*A line of Greek on one of these windings. Top: the papyrus. Middle: the ink an open detector sees
-on it. Bottom: the control, the same detector with the layers in reverse order. The detector was
-partly trained on this scroll, the surface was not. These three commands made it, in nine
-minutes:*
+*All of it, two hours after the first command on four processor cores: the 136 windings joined to
+one sheet of 14.4 m, the way it lay before it was rolled, with a column of text every 7.9 cm. It
+begins at the upper left with the shreds of the outermost winding and ends at the lower right with
+the columns above (`read --overview --join --map`; the picture is five times as large, and the ink
+is drawn darker here).*
+
+## Three commands
+
+```sh
+pip install git+https://github.com/musicowololo-source/sheetwalk
+
+sheetwalk make   PHercParis4 p4                          # give every sheet its winding number
+sheetwalk unroll PHercParis4 p4                          # write every winding as a flat surface
+sheetwalk read   PHercParis4 p4 --overview --join --map  # draw them as one sheet, with the ink
+```
+
+The volumes are read over the network while they are needed; nothing has to be downloaded first. The
+first two commands take two hours and 6 GB of memory for PHerc. Paris 4, the picture
+three minutes and 8 GB. `sheetwalk scrolls` lists the 21 scrolls it knows by name, among them the 13
+of the grand prize. Its tests pass on Linux, on Windows and on a Mac.
+
+### The ink
+
+`--map` shows a 3D ink map of the whole scroll on the windings, at any size of the pixels
+(`--pixel`). There is one for PHerc. Paris 4; another one made on the same scan can be given by its
+address, `--map ADDRESS`.
+
+`--ink` is for all other scrolls: an open detector reads the windings from the scan itself,
+without a GPU.
 
 ```sh
 pip install "sheetwalk[ink] @ git+https://github.com/musicowololo-source/sheetwalk"
 
-sheetwalk make   PHercParis4 p4 --z 15264 15840          # give every sheet its winding number
-sheetwalk unroll PHercParis4 p4 --z 15264 15840          # write every winding as a flat surface
-sheetwalk read   PHercParis4 p4 --windings 38 38 --ink   # draw the papyrus and its ink
+sheetwalk read PHercParis4 p4 --windings 36 36 --ink
 ```
 
-The volumes are read over the network while they are needed; nothing has to be downloaded first.
-`read --windings 38 39 --ink --join` also draws both as one strip, because a line of text runs on
-from one winding to the next. `[ink]` brings PyTorch; without an NVIDIA card take its small
-version first: `pip install torch --index-url https://download.pytorch.org/whl/cpu`. Without `--z`
-the same commands take the whole scroll: two hours for PHerc. Paris 4, with 6 GB of
-memory. `sheetwalk scrolls` lists the 21 scrolls it knows by name, among them the 13 of the grand
-prize.
+<img src="docs/column.jpg" width="640" alt="A column of Greek on winding 36 of PHerc. Paris 4">
+
+*What it draws: winding 36 from its upper edge to the end of a column, 7 cm wide. οὐ μὴν προχείρως
+can be read in the third line and τρίτον in the sixth; the rest is for papyrologists. The detector
+was partly trained on this scroll, the surface was not.*
+
+All commands take a slice of the scroll with `--z`. That is the quick way to try them: with
+`--z 15264 15840` and winding 38 the first letters are there after nine minutes.
+
+![A line of Greek on one winding of PHerc. Paris 4: the papyrus, the ink, and the control](docs/letters.jpg)
+
+*A line of Greek on that slice, 576 voxels high. Top: the papyrus. Middle: the ink. Bottom: the
+control, the same detector with the layers in reverse order (`--control`).*
+
+`[ink]` brings PyTorch; without an NVIDIA card take its small version first: `pip install torch
+--index-url https://download.pytorch.org/whl/cpu`.
 
 ## What it is for
 
@@ -60,7 +96,7 @@ windings:
 | folder `p4` | |
 |---|---|
 | `windings/w001` ... | every winding as a tifxyz surface, one point every 18 voxels. Rows run along the scroll, columns along the papyrus, lengths are kept: it opens in VC3D and renders with `vc_render_tifxyz`. `confidence.tif` tells at every point how sure its number is, in percent |
-| `read/` | the papyrus and its ink in the direction of reading, 9.4 um per pixel, and as `page` the one on the other. With `--join` consecutive windings also as one strip, made smaller where it would get too large. With `--overview` the whole papyrus in one small picture, with `--overview --join` as one sheet; adding `--ink` gives another one of all ink that was read before |
+| `read/` | the papyrus and its ink in the direction of reading, 9.4 um per pixel, and as `page` the one on the other. With `--join` consecutive windings also as one strip, made smaller where it would get too large: a line of text runs on from one winding to the next. With `--overview` all windings in one small picture, with `--overview --join` as one sheet; there `--ink` shows all ink that was read before |
 | `patches/`, `abs_winding.json` | the sure parts of all windings, cut into patches for the spiral fit, and points on them with the number of their winding |
 | `winding_inference/` | the counted rays, in the format of villa's exporter: what the spiral fit asks for in its default mode, and what exists for PHerc. Paris 4 only. Three more arrays give the winding of every crossing, how firm it is, and where four recounts put it |
 | `relative_windings.json` | rows of points across the scroll with the number of each sheet, for VC3D and the fit. Only sheets that all five counts number alike are in one row |
@@ -118,6 +154,17 @@ what a rendering needs. Of all points on them 84.0 % lie on a predicted sheet, o
 48.7 %, and 97.1 % of the predicted sheets have a winding, with the fit 63.7 %. In exchange 15.1 %
 of our points share their sheet with another winding, where the numbers do not fit the papyrus;
 with the fit it is 6.5 %.
+
+**Is the ink on the surface?** sheetwalk does not look at the 3D ink map when it unrolls, so this
+is one more check. Of all ink in the map, all along the scroll, so much has a winding nearby:
+
+| ink with a winding within | 4 voxels | 6 voxels | 10 voxels |
+|---|---:|---:|---:|
+| sheetwalk | **66.7 %** | **82.4 %** | **92.8 %** |
+| published fit | 57.1 % | 75.0 % | 89.7 % |
+
+So nearly all of the text is on both. From the surfaces of sheetwalk one has to look less far for
+it.
 
 ![The published fit and sheetwalk, side by side](docs/side_by_side.jpg)
 *z = 15,552, half-way between the axis and the edge in four fixed directions. Left the scan, in
@@ -257,7 +304,7 @@ with our rays alone the same fit did no better than with the published ones.
 
 A scroll that is not in the list can be described in a JSON file with the fields of
 [scrolls.json](sheetwalk/scrolls.json): all it takes is a surface prediction, a Lasagna volume in
-the same frame, and the scan for the pictures.
+the same frame, and for the pictures the scan and, where there is one, a 3D ink map.
 
 `read --ink` uses [Argus V3](https://huggingface.co/ruiconte/argus-v3). It reads a square centimetre
 in 10 seconds on four processor cores that know bfloat16 (AVX-512 or AMX), and in 38 seconds on the
@@ -276,7 +323,7 @@ winding a second time with its layers in reverse order: what still shows then is
 - The [spiral fit](https://github.com/ScrollPrize/villa/tree/main/spiral-fitting), the store format
   and the [winding model](https://huggingface.co/scrollprize/winding_model_9um) that fills it for
   Paris 4 are by the Vesuvius Challenge team, and so are the m7 surfaces and the Lasagna volumes
-  this program reads, and the design of the ink network.
+  this program reads, the 3D ink map that it shows, and the design of the ink network.
 - The ink is read with [Argus V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte, which goes
   on from [Reader V3](https://github.com/DomRusso2/reader-v3) by Domenico Russo, or with his
   [Reader V5](https://github.com/DomRusso2/reader-v5).
