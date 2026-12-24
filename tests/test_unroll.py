@@ -344,6 +344,7 @@ def test_pieces_are_cut_where_the_grid_is_not_sure():
     assert left[:2] == (slice(0, 40), slice(0, 30)) and left[2].all()
     assert right[:2] == (slice(3, 40), slice(31, 60))
     assert (right[2] == sure[3:, 31:]).all()
+    assert not list(patches.pieces(sure[:, :1]))  # too narrow to hold any square
 
 
 def test_blocks_of_a_picture_fit_together(unrolled):

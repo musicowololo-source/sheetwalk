@@ -118,7 +118,11 @@ jobs:
           name: ${{ matrix.scroll }}-windings
           path: ${{ matrix.scroll }}-windings.tar.xz
           compression-level: 0
-      - run: sheetwalk patches "$NAME" "$NAME" | tee patches.txt
+      - run: |
+          sheetwalk patches "$NAME" "$NAME" 2>&1 | tee patches.txt || {
+            echo "::error title=$NAME::$(tail -n 8 patches.txt | tr '\n' '|')"
+            exit 1
+          }
       - run: echo "::notice title=$NAME, windings::$(tail -n 2 unroll.txt | tr '\n' '|')$(tail -n 2 patches.txt | tr '\n' '|')"
       - run: tar -cJf "$NAME-patches.tar.xz" "$NAME/patches" "$NAME/abs_winding.json"
       - uses: actions/upload-artifact@v7

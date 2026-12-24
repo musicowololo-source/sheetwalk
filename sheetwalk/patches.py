@@ -31,6 +31,8 @@ SEAM = 0.1  # turns from the beginning and the end of a winding without numbers:
 def pieces(sure):
     """Connected pieces of a grid whose points are all sure: rows and columns of each, and its points there."""
     square = sure[:-1, :-1] & sure[1:, :-1] & sure[:-1, 1:] & sure[1:, 1:]
+    if not square.any():
+        return
     marks, _ = label(square, np.ones((3, 3)))
     for mark, (r, c) in enumerate(find_objects(marks), 1):
         inside = marks[r, c] == mark
