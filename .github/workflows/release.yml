@@ -61,7 +61,9 @@ jobs:
         timeout-minutes: 12
         continue-on-error: true  # a scroll without its picture is better than none
         run: |
+          ulimit -v 14000000  # a picture that is too large shall fail, not take the machine down
           map=$(grep -A 9 "\"$NAME\"" sheetwalk/scrolls.json | grep -q ink_map && echo --map || true)
+          python bench/index.py "$NAME" | awk -F, '{ print $2, $3, $5, $6 }' | tail -40
           sheetwalk read "$NAME" "$NAME" --overview --join $map
           mv "$NAME/read/overview_papyrus.png" "$NAME-sheet.png"
           if [ "$map" ]; then mv "$NAME/read/overview_page.jpg" "$NAME-text.jpg"; fi
