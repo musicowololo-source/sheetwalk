@@ -19,6 +19,26 @@ jobs:
       - run: pip install '.[test]'
       - run: pytest -q
 
+  elsewhere:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install '.[test]'
+      - shell: bash
+        run: |
+          pytest -q --tb=short 2>&1 | tee out.txt || {
+            python -c "t = open('out.txt', errors='replace').read()[-3500:]; print('::error title=Tests::' + t.replace('%', '%25').replace('\r', '').replace('\n', '%0A'))"
+            exit 1
+          }
+
   ink:
     runs-on: ubuntu-24.04
     steps:

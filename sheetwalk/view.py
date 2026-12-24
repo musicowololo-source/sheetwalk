@@ -7,6 +7,7 @@ again every six windings, so along a sheet it may only change once around the ax
 """
 
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -56,7 +57,7 @@ def grey(image):
 def scan(scroll, coarser=0):
     """The scan at the resolution of the count, or 2**coarser times coarser."""
     root, level = scroll.facts["ct"].rsplit("/", 1)
-    root = root if root.startswith(("http", "/")) else f"{BUCKET}/{root}"
+    root = root if "://" in root or Path(root).is_absolute() else f"{BUCKET}/{root}"
     return Zarr(f"{root}/{int(level) + coarser}")
 
 

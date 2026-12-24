@@ -66,7 +66,8 @@ class Paper:
         (folder / "umbilicus.json").write_text(json.dumps(dict(control_points=points)))
         paths = dict(surface="surface.zarr", lasagna="paper.lasagna.json", umbilicus="umbilicus.json")
         paths["ct"] = "scan.zarr/0"
-        entry = dict({k: str(folder / v) for k, v in paths.items()}, name="paper", volume="1", voxel_size_um=9.4)
+        paths = {k: (folder / v).as_posix() for k, v in paths.items()}
+        entry = dict(paths, name="paper", volume="1", voxel_size_um=9.4)
         (folder / "paper.json").write_text(json.dumps(entry))
 
     def winding(self, points):
