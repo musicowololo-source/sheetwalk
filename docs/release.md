@@ -1,0 +1,32 @@
+Every winding of 20 Herculaneum scrolls, unrolled. Four files per scroll, all made by the code
+of this tag on GitHub's own machines (the logs are under Actions):
+
+- `SCROLL-windings.tar.xz`: the windings, one tifxyz surface each, from the innermost, `w001`,
+  outward. Rows run along the scroll, columns along the papyrus in the direction in which the spiral
+  runs outward, one point every 18 voxels of the scan, each with a confidence. This is all you need
+  to render a winding or to look for ink.
+- `SCROLL-sheet.png`: the whole papyrus at a glance, all windings joined to one sheet the way it lay
+  before it was rolled, broken into lines that are read from the left to the right. It begins with
+  the outer end at the top left. One pixel is one point of the surfaces.
+- `PHercParis4-text.jpg`: the same sheet with its text. The ink is the 3D ink map that the team has
+  published for this scroll; there is none for the others yet.
+- `SCROLL-count.tar.xz`: what came before. The counted rays (`winding_inference/`), rows of numbered
+  points across the sheets (`relative_windings.json`) and strips of points along them
+  (`same_windings.json`), a closed surface around the outermost winding (`outer_shell/`), the axis
+  (`umbilicus.json`), and the manifest for villa's spiral fit (`spiral-inputs.json`). Unpacked
+  beside the windings it is the folder that `sheetwalk read`, `patches` and `view` work on.
+- `SCROLL-patches.tar.xz`: the sure parts of all windings, cut into patches (`patches/`), and points
+  on them with the number of their winding (`abs_winding.json`). Together with the count this is
+  everything the spiral fit asks for, see "With the spiral fit" in the README.
+
+The scrolls are not equally good. The table "All scrolls" in the README tells how far the numbers and
+surfaces of each can be trusted, and `confidence.tif` tells it for every point.
+
+All of this is derived from surface predictions and Lasagna volumes published by the Vesuvius
+Challenge and is under the licence of those data,
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Whoever uses it should cite:
+
+> Giorgio Angelotti, Stephen Parsons, Sean Johnson, Elian Rafael Dal Prà, Johannes Rudolph, Paul
+> Tafforeau, Alessandro Mirone, Paul Henderson, Hendrik Schilling, Forrest McDonald, David Josey,
+> Youssef Nader, C. Seth Parker, W. Brent Seales. *Vesuvius Challenge - CT Scans of Herculaneum
+> Papyri*. Vesuvius Challenge.
