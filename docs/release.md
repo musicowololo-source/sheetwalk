@@ -1,11 +1,12 @@
-Every winding of 20 Herculaneum scrolls, unrolled. Four files per scroll, all made by the code
-of this tag on GitHub's own machines (the logs are under Actions):
+Every winding of 19 Herculaneum scrolls, unrolled. Four files per scroll, all made with this
+repository on GitHub's own machines (the logs are under Actions):
 
 - `SCROLL-windings.tar.xz`: the windings, one tifxyz surface each, from the innermost, `w001`,
   outward. Each is laid flat the way the papyrus was before it was rolled: from row to row it goes
   along the scroll, from column to column along the papyrus in the direction in which the spiral runs
   outward, one point every 18 voxels of the scan, each with a confidence. A row runs the way a line of
-  text does, once around the scroll and a little further. Where the sheet is torn the grid has a gap.
+  text does, once around the scroll and a little further. Where the sheet is torn the grid has a gap, and
+  loose pieces lie at their height and their turn around the axis.
   This is all you need to render a winding or to look for ink.
 - `SCROLL-sheet.png`: the whole papyrus at a glance, all windings joined to one sheet the way it lay
   before it was rolled, broken into lines that are read from the left to the right. It begins with
@@ -29,6 +30,8 @@ how to get there.
 
 The scrolls are not equally good. The table "All scrolls" in the README tells how far the numbers and
 surfaces of each can be trusted, and `confidence.tif` tells it for every point.
+[windings.csv](https://github.com/musicowololo-source/sheetwalk/blob/main/docs/windings.csv) tells where to
+begin: for every winding its size, how much of it is sure, and where its surest 2 x 2 cm lie.
 
 All of this is derived from surface predictions and Lasagna volumes published by the Vesuvius
 Challenge and is under the licence of those data,

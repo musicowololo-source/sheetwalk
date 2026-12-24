@@ -63,7 +63,7 @@ jobs:
         run: |
           ulimit -v 14000000  # a picture that is too large shall fail, not take the machine down
           map=$(grep -A 9 "\"$NAME\"" sheetwalk/scrolls.json | grep -q ink_map && echo --map || true)
-          python bench/index.py "$NAME" | awk -F, '{ print $2, $3, $5, $6 }' | tail -40
+          python bench/index.py "$NAME"
           sheetwalk read "$NAME" "$NAME" --overview --join $map
           mv "$NAME/read/overview_papyrus.png" "$NAME-sheet.png"
           if [ "$map" ]; then mv "$NAME/read/overview_page.jpg" "$NAME-text.jpg"; fi
@@ -107,7 +107,7 @@ jobs:
             gh release edit "$TAG" "${options[@]}"
           else
             mv sums files/SHA256SUMS
-            gh release create "$TAG" files/* --draft --title "All windings of 20 scrolls" "${options[@]}"
+            gh release create "$TAG" files/* --draft --title "All windings of $(jq length <<< "$SCROLLS") scrolls" "${options[@]}"
           fi
           cat files/SHA256SUMS
           echo "::notice title=Release::$(($(wc -l < files/SHA256SUMS) + 1)) files in the draft"
