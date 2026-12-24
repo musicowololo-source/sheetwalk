@@ -29,13 +29,13 @@ APART, STEEP = (
 FADE = 36  # rows after which a part lies as if there were none before it
 
 
-@nb.njit(parallel=True, nogil=True)
+@nb.njit(nogil=True)
 def _beside(points, known):
     """The nearest point of the next row for each point: its column, -1 where there is none, and
     how far along the sheet the place straight across lies beyond it."""
     rows, columns = points.shape[:2]
     column, beyond = np.full((rows - 1, columns), -1, np.int64), np.zeros((rows - 1, columns))
-    for i in nb.prange(rows - 1):
+    for i in range(rows - 1):
         at, lost = -1, True
         for k in range(columns):
             if not known[i, k]:
