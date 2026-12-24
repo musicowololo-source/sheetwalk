@@ -35,6 +35,7 @@ Strip = namedtuple("Strip", "number points low at start end")  # a winding, and 
 SEAM = 0.1  # the last columns of a winding that lie on the next one as well are among this share of them
 SAME = 3.0  # voxels that two surfaces of one and the same sheet lie apart at most
 TURN, LEAST = (40, 0.2), 0.6  # once around is as far as one winding earlier, give or take so many points or this share
+TORN = 1.3  # a hole is not bridged if its two sides lie so many times as far apart as they should
 STEADY, FADE = 8.0, 40  # joining windings: rows over which the way along is smoothed, pixels in which one fades out
 
 
@@ -277,7 +278,18 @@ def between(place, z_range):
     if z_range:
         z = points[..., 0]
         points = points[((z >= z_range[0]) & (z < z_range[1])).any(1)]
-    return points, step
+    return bridged(points, step), step
+
+
+def bridged(points, step):
+    """The same surface without its smallest holes, those of one or two points in a row or a column."""
+    around = np.pad(points, ((2, 2), (2, 2), (0, 0)), constant_values=np.nan)
+    for (back, on), axis in product(((1, 1), (1, 2), (2, 1)), (0, 1)):
+        before, after = np.roll(around, back, axis), np.roll(around, -on, axis)
+        near = np.linalg.norm(after - before, axis=-1) < TORN * step * (back + on)
+        between = np.where(near[..., None], before * on + after * back, np.nan)[2:-2, 2:-2] / (back + on)
+        points = np.where(np.isnan(points), between, points)
+    return points
 
 
 def lowest_row(points, step):

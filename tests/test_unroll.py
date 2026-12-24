@@ -165,6 +165,19 @@ def test_a_seam_may_run_aslant(unrolled):
     assert np.abs(reading.seam(inner, 0, outer, 0, STEP)[0] - straight).max() < 2
 
 
+def test_the_smallest_holes_are_bridged():
+    whole = np.stack(np.meshgrid(np.arange(30.0), np.arange(40.0), [7.0], indexing="ij"), -1)[:, :, 0] * STEP
+    points = whole.copy()
+    points[5, 10:20] = points[12:14, 3:9] = points[20:26, 30] = np.nan  # a slit, a wider one, and one upright
+    points[15:18, 15:18] = np.nan  # too large
+    filled = reading.bridged(points, STEP)
+    assert np.isnan(filled[..., 0]).sum() == 9 and np.isnan(filled[15:18, 15:18]).all()
+    there = np.isfinite(filled)
+    assert np.abs(filled - whole)[there].max() < 1e-3
+    points[5:, :, 2] += 60  # across a tear nothing is bridged from above to below
+    assert np.isnan(reading.bridged(points, STEP)[5, 12:18]).all()
+
+
 def test_a_page_shows_dark_ink_on_evenly_lit_papyrus():
     papyrus = np.tile(np.linspace(100, 180, 1600, dtype=np.float32), (800, 1))
     papyrus[:, :100] = 0  # there is none
