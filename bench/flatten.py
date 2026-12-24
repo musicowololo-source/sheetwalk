@@ -1,10 +1,11 @@
 """How true to scale are the windings? And lay those flat anew that an earlier version has unrolled.
 
-    python bench/flatten.py OUT [--again]
+    python bench/flatten.py OUT [--again | --pieces]
 
 OUT is the folder made by `sheetwalk unroll`. This prints which share of the papyrus is stretched or squeezed on the
 grid of its winding by more than 10, 25 and 50 %, in the direction in which that is worst, for all of it and for where
-the confidence is high. With --again the windings are first laid flat as `unroll` does it now.
+the confidence is high. With --again the windings are first laid flat as `unroll` does it now. With --pieces they are
+taken to be flat already, and only the loose pieces of torn ones are put where they belong.
 """
 
 import argparse
@@ -16,8 +17,9 @@ from pathlib import Path
 import numpy as np
 import tifffile
 
-from sheetwalk import reading, rigid
+from sheetwalk import reading, rigid, volumes
 from sheetwalk.inputs import facts, read_surface, write_surface
+from sheetwalk.unroll import turns
 
 OFF = 1.1, 1.25, 1.5
 SURE = 80  # percent
@@ -35,25 +37,29 @@ def stretched(points, step, level):
     )
 
 
-def look(place, again):
+def look(place, again, pieces):
     points, step = read_surface(place)
     level = tifffile.imread(place / "confidence.tif")
-    if again:
-        points, level = rigid.lay_flat(points, step, level[..., None])
+    if again or pieces:
+        top = place.parents[1]
+        axis, sense = volumes.Axis.read(top / "umbilicus.json"), facts(top)["spiral_outward_sense"]
+        points, level = rigid.lay_flat(points, step, level[..., None], turns(points, axis, sense), pieces)
         level = np.nan_to_num(level[..., 0]).clip(0, 100).round().astype(np.uint8)
         name = json.loads((place / "meta.json").read_text())["uuid"]
-        write_surface(place, points, name, step, facts(place.parents[1]).get("voxel_size_um"), confidence=level)
+        write_surface(place, points, name, step, facts(top).get("voxel_size_um"), confidence=level)
     return stretched(points, step, level), json.loads((place / "meta.json").read_text()).get("area_cm2", 0)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--again", action="store_true")
+    way = parser.add_mutually_exclusive_group()
+    way.add_argument("--again", action="store_true")
+    way.add_argument("--pieces", action="store_true")
     args = parser.parse_args()
 
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        found = list(pool.map(lambda place: look(place[1], args.again), reading.places(args.out)))
+        found = list(pool.map(lambda place: look(place[1], args.again, args.pieces), reading.places(args.out)))
     for name, (*off, whole) in zip(
         ("all of it", f"where the confidence is {SURE} % or more"), sum(f[0] for f in found)
     ):

@@ -114,3 +114,35 @@ def test_a_flat_sheet_stays_as_it_is():
     assert flat.shape == points.shape and np.abs(flat - points).max() < 1e-3
     nothing = np.full((5, 5, 3), np.nan)
     assert np.isnan(rigid.lay_flat(nothing, STEP)[0]).all()
+
+
+@pytest.mark.parametrize("gap", [6, 40])
+def test_loose_pieces_go_to_where_they_belong(gap):
+    rows, columns, radius = 160, 340, 1000.0
+    row, column = np.mgrid[:rows, :columns]
+    turn = column * STEP / (2 * np.pi * radius)
+    radius = radius + 20 * turn
+    paper = np.stack(
+        [row * STEP, 3000 + radius * np.sin(2 * np.pi * turn), 3000 + radius * np.cos(2 * np.pi * turn)], -1
+    )
+    paper[:60, 96:102] = paper[60 : 60 + gap, 102:] = np.nan
+    paper[:4] = np.nan
+    paper[5:12, 98:100] = paper[80:87, 98:100]  # a crumb of another place
+    traced = np.full((rows, columns + 300, 3), np.nan)
+    traced[:, :columns] = paper
+    traced[:60, columns + 60 :] = paper[:60, 100:]  # one piece has gone on by 300 columns, or nearly a turn
+    traced[:60, 102:columns] = np.nan
+    ways = lambda points: np.arctan2(points[..., 1] - 3000, points[..., 2] - 3000) / (2 * np.pi) % 1
+    flat, _ = rigid.lay_flat(traced, STEP, None, ways(traced))
+    there = np.isfinite(flat[..., 0])
+    assert there.sum() == pytest.approx(np.isfinite(paper[..., 0]).sum(), rel=0.03)
+    off = (
+        np.indices(there.shape).transpose(1, 2, 0)[there]
+        - np.stack([flat[..., 0] / STEP, ways(flat) * (2 * np.pi * 1010) / STEP], -1)[there]
+    )
+    assert np.abs(off - np.median(off, 0)).max() < 4
+    away, _ = rigid.lay_flat(traced, STEP)
+    assert away.shape[1] > flat.shape[1] + 200
+    back, _ = rigid.lay_flat(away, STEP, None, ways(away), laid=True)
+    assert np.abs(np.subtract(back.shape, flat.shape)).max() < 3
+    assert np.isfinite(back[..., 0]).sum() == pytest.approx(there.sum(), rel=0.02)

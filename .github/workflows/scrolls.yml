@@ -17,7 +17,7 @@ on:
         description: Number of an earlier run whose counts are to be unrolled (empty to count now)
         default: ""
       unrolled:
-        description: Numbers of earlier runs whose windings are only laid flat anew and judged (empty to unroll now)
+        description: Numbers of earlier runs whose windings are taken, their loose pieces put in place, and judged (empty to unroll now)
         default: ""
 
 permissions:
@@ -105,7 +105,7 @@ jobs:
             tar -xJf "$NAME-$part.tar.xz"
           done
           echo "::notice title=$NAME, scale before::$(python bench/flatten.py "$NAME" | tr '\n' '|')"
-          python bench/flatten.py "$NAME" --again | tee unroll.txt
+          python bench/flatten.py "$NAME" --pieces | tee unroll.txt
       - if: ${{ !inputs.unrolled }}
         run: |
           sheetwalk unroll "$NAME" "$NAME" ${Z:+--z $Z} 2>&1 | tee unroll.txt || {

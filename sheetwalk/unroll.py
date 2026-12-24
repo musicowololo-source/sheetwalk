@@ -28,7 +28,8 @@ from .contour import SPACING, trace
 from .flatten import lay_flat
 from .inputs import RAYS, facts, write_surface
 from .kernels import _surface_at
-from .numbering import NONE
+from .numbering import NONE, angles
+from .rigid import slope
 from .volumes import Window, walk
 
 PULL = ((6.0, 5.0), (6.0, 3.5), (5.0, 2.5), (4.5, 1.8), (4.0, 1.2))  # reach in voxels, width of the smoothing in points
@@ -66,13 +67,6 @@ def nearest_sheet(mask, points, normals, reach):
             if abs(best) <= reach:
                 out[i, j] = best
     return out
-
-
-def slope(points, axis):
-    """The way from each point of a grid to the next, measured to one side only where the other one has none."""
-    none = np.full_like(np.take(points, [0], axis), np.nan)
-    before, after = (np.diff(points, axis=axis, **{side: none}) for side in ("prepend", "append"))
-    return np.where(np.isnan(before), after, np.where(np.isnan(after), before, (before + after) / 2))
 
 
 def normals(points, sense):
@@ -115,6 +109,11 @@ def settle(points, known, mask, sense, own=np.inf):
     way = nearest_sheet(mask, points, normal, PULL[-1][0])
     on = (np.abs(way) <= ON_SHEET) & (np.abs(moved + way) <= own + 1)
     return points, normal, on & known
+
+
+def turns(points, axis, sense):
+    """How far around the axis the points of a surface lie, from 0 where the windings begin to 1."""
+    return (angles(points.reshape(-1, 3), axis, sense) / (2 * np.pi)).reshape(points.shape[:-1])
 
 
 def part_of_winding(winding, winding_field, axis, sense, heights, mask, laid=None):
@@ -187,7 +186,7 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
             return None
         points, signs = points[..., :3], np.nan_to_num(points[..., 3:])
         level = confidence.percent(signs, step) if signs.size else np.zeros(points.shape[:2])
-        points, level = rigid.lay_flat(points, step, level[..., None])
+        points, level = rigid.lay_flat(points, step, level[..., None], turns(points, scroll.axis, sense))
         more = dict(confidence=np.nan_to_num(level[..., 0]).clip(0, 100).round().astype(np.uint8)) if signs.size else {}
         name = f"w{w:03d}"
         return write_surface(folder / FOLDER / name, points, f"{scroll.name}_{name}", step, voxel, **more)

@@ -6,6 +6,9 @@ there is one better layout: the one in which every small triangle keeps its shap
 others, *A Local/Global Approach to Mesh Parameterization*, 2008): every triangle is rotated the way it lies now,
 then all points move together to where these triangles fit best. The way they have moved in the last turns tells where
 they are going, which saves more than half of the turns.
+
+Papyrus is torn, and nothing tells how a loose piece lies to the rest but the scroll itself: it goes to where its
+nearest neighbours there are.
 """
 
 import numba as nb
@@ -31,6 +34,12 @@ RIM = 0.5  # steps by which the sheet is drawn out beyond its rim, which does no
 BAD = 0.5  # misfit from which on a triangle gives way to any other that lies on the same place
 SQUEEZED = 1.5  # steps in the scroll on one step of the flat sheet: a triangle with more is not drawn out
 TORN = 2.0  # steps in the scroll between neighbours on the new grid from which on they are not on one sheet
+CRUMB = 400  # points of a loose piece at least, to be kept: a letter takes about as many
+PAIRS, MANY = 200, 4000  # nearest neighbours that tell where a loose piece belongs, and its points that look for them
+AROUND = 200.0  # steps that a turn around the axis counts when neighbours are looked for: the next winding is near
+BESIDE = 20.0  # steps to its neighbours up to which they tell the place of a loose piece, or else its turn does
+SECTORS = 64  # of a turn, in which it is known how far along the largest piece it lies
+ASKEW = 0.25  # radians by which a loose piece may lean to the side more than the largest one does
 ENDS, NEXT = 0.1, 6.0  # the way around: share of a winding at either end that is looked at, steps to the sheet on top
 ENOUGH = 0.25  # share of the rows in which the two ends have to lie on each other
 
@@ -254,6 +263,123 @@ def layout(points, step):
 
 
 @nb.njit(nogil=True, cache=True)
+def _top(first, ahead, i):
+    """The first point of the piece that i belongs to, and how far i is ahead of it. Makes the way there shorter."""
+    top, far = i, 0.0
+    while first[top] != top:
+        far += ahead[top]
+        top = first[top]
+    on = far
+    while first[i] != top and i != top:
+        first[i], ahead[i], i, on = top, on, first[i], on - ahead[i]
+    return top, far
+
+
+@nb.njit(nogil=True, cache=True)
+def _hanging(corners, turn):
+    """What hangs together by triangles: for every point the first one of its piece, and its turn counted on from there.
+
+    turn: how far around the axis every point lies, from 0 to 1
+    """
+    first, ahead = np.arange(len(turn)), np.zeros(len(turn))
+    for t in range(len(corners)):
+        for k in (1, 2):
+            i, j = corners[t, 0], corners[t, k]
+            (top, far), (other, off) = _top(first, ahead, i), _top(first, ahead, j)
+            if top != other:
+                on = turn[j] - turn[i]
+                first[other], ahead[other] = top, far + on - np.round(on) - off
+    out = np.empty(len(turn))
+    for i in range(len(turn)):
+        top, far = _top(first, ahead, i)
+        out[i] = turn[top] + far
+    return first, out
+
+
+def slope(points, axis):
+    """The way from each point of a grid to the next, measured to one side only where the other one has none."""
+    none = np.full_like(np.take(points, [0], axis), np.nan)
+    before, after = (np.diff(points, axis=axis, **{side: none}) for side in ("prepend", "append"))
+    return np.where(np.isnan(before), after, np.where(np.isnan(after), before, (before + after) / 2))
+
+
+def _beyond(points, place, shape, at, to):
+    """The way on the flat sheet that leads from the points `at` of a grid to places in the scroll beside them."""
+    (row, column), on, sides = np.unravel_index(at, shape), np.array([[-1], [0], [1]]), []
+    for r, c in ((row + on, column + 0 * on), (row + 0 * on, column + on)):
+        index = np.ravel_multi_index((r, c), shape, mode="clip")
+        inside = (r >= 0) & (r < shape[0]) & (c >= 0) & (c < shape[1]) & np.isfinite(points[index, 0])
+        three = np.where(inside[..., None], np.concatenate([points[index], place[index]], -1), np.nan)
+        sides.append(slope(three, 0)[1])
+    three, flat = np.split(np.stack(sides, 1), [3], -1)
+    share = np.linalg.pinv(np.nan_to_num(three @ three.swapaxes(1, 2))) @ (three @ (to - points[at])[..., None])
+    return (share.swapaxes(1, 2) @ flat)[:, 0]
+
+
+def _by_turn(place, height, on):
+    """Tells where on the flat sheet points belong by their height in the scroll and their turn, as on the piece given."""
+    order = np.argsort(on)
+    begin = np.unique(np.floor(on[order] * SECTORS), return_index=True)[1][1:]
+    turn, along = (np.array([np.median(part) for part in np.split(a[order], begin)]) for a in (on, place[:, 0]))
+    whole = np.polyfit(on, place[:, 0], 1)[0]
+    turn = np.concatenate([[turn[0] - 1], turn, [turn[-1] + 1]])
+    along = np.concatenate([[along[0] - whole], along, [along[-1] + whole]])
+    lean = np.linalg.lstsq(np.column_stack([height, place[:, 0], np.ones(len(on))]), place[:, 1], rcond=None)[0]
+
+    def belongs(height, on):
+        x = np.interp(on, turn, along)
+        return np.stack([x, np.column_stack([height, x, np.ones(len(x))]) @ lean], 1)
+
+    return belongs
+
+
+def gathered(place, points, turn, corners, step):
+    """The layout with every loose piece where it belongs, and which triangles are on a piece that is worth keeping.
+
+    A piece that hangs together with nothing has its place from the first layout, which can be far off where a scroll
+    is crushed. The largest one stays. The others follow by their size: each is set upright and moved to where those of
+    its points say that lie nearest to a larger one, on the same turn around the axis. If they are far from any, the
+    turn has to do.
+    turn: how far around the axis every point lies, from 0 to 1
+    """
+    first, on = _hanging(corners, turn)
+    used, points, shape = np.unique(corners), points.reshape(-1, 3), points.shape[:2]
+    used = used[np.argsort(first[used], kind="stable")]
+    parts = np.split(used, np.flatnonzero(np.diff(first[used])) + 1)
+    parts = sorted(parts, key=len, reverse=True)
+    parts = [part for part in parts if len(part) >= CRUMB] or parts[:1]
+    place, keep, trees = place.copy(), np.zeros(len(place), bool), []
+    for part in parts:
+        keep[part] = True
+        on[part] -= np.floor(np.median(on[part]))
+    belongs = _by_turn(place[parts[0]], points[parts[0], 0], on[parts[0]])
+    rises = [_slope(corners[first[corners[:, 0]] == first[part[0]]], place, points[:, 0]) @ [1, 1j] for part in parts]
+    for part, rise in zip(parts, rises):
+        near = np.column_stack([points[part], on[part] * AROUND * step])
+        if trees:
+            lean = np.angle(rises[0] / rise) if rise else 0
+            if abs(lean) > ASKEW:
+                way, middle = np.exp(1j * lean), place[part].mean(0)
+                place[part] = (place[part] - middle) @ [[way.real, way.imag], [-way.imag, way.real]] + middle
+            some = np.arange(0, len(part), max(len(part) // MANY, 1))
+            away, at = np.full(len(some), np.inf), np.zeros(len(some), np.int64)
+            for tree, larger in trees:
+                far, found = tree.query(near[some], distance_upper_bound=away.max())
+                at = np.where(far < away, larger[np.minimum(found, len(larger) - 1)], at)
+                away = np.minimum(far, away)
+            best = np.argsort(away)[:PAIRS]
+            here, at = part[some[best]], at[best]
+            if np.median(np.linalg.norm(points[here] - points[at], axis=1)) < BESIDE * step:
+                to = place[at] + _beyond(points, place, shape, at, points[here])
+            else:
+                here = part[some]
+                to = belongs(points[here, 0], on[here])
+            place[part] += np.nanmedian(to - place[here], 0)
+        trees.append((cKDTree(near), part))
+    return place, keep[corners[:, 0]]
+
+
+@nb.njit(nogil=True, cache=True)
 def _squeezed(corners, place, points):
     """How far one step on the flat sheet leads in the scroll, by every triangle: the mean of all directions."""
     out = np.empty(len(corners))
@@ -356,20 +482,31 @@ def parted(points, weight, step):
     return square[1:, 1:] | square[:-1, 1:] | square[1:, :-1] | square[:-1, :-1]
 
 
-def lay_flat(points, step, more=None):
+def as_laid(points, step):
+    """The layout of a surface that was laid flat before: every point where it lies on its grid. See `layout`."""
+    corners, (row, column) = triangles(points, float(step))[0], np.indices(points.shape[:2])
+    return np.stack([column, row], -1).reshape(-1, 2) * float(step), corners, np.zeros(len(corners))
+
+
+def lay_flat(points, step, more=None, turn=None, laid=False):
     """A surface on a new regular grid with the same step, which keeps lengths and angles as well as they let it.
 
     points: rows x columns x 3, NaN where there is nothing
     more: other values at the points, rows x columns x n. Where a surface lies on itself, the part with the larger
           first one of them wins
+    turn: how far around the axis of the scroll every point lies, from 0 to 1, to put loose pieces where they belong
+    laid: the surface was laid flat before, only its loose pieces are to be moved
     Returns points and values on the new grid, NaN where there is nothing.
     """
     points = np.where(np.isfinite(points).all(-1, keepdims=True), points, np.nan).astype(float)
     more = np.zeros((*points.shape[:2], 1)) if more is None else np.asarray(more, float)
-    place, corners, misfit = layout(points, step)
-    used = np.unique(corners)
-    if not len(used):
+    place, corners, misfit = (as_laid if laid else layout)(points, step)
+    if not len(corners):
         return points, more
+    if turn is not None:
+        place, keep = gathered(place, points, np.nan_to_num(turn).ravel(), corners, step)
+        corners, misfit = corners[keep], misfit[keep]
+    used = np.unique(corners)
     values = np.concatenate([points, more], -1).reshape(len(place), -1)
     flat = place @ upright(corners, place, values[:, :3], step) / step
     flat -= np.angle(np.exp(2j * np.pi * flat[used]).mean(0)) / (2 * np.pi)  # rows that need not move stay rows
