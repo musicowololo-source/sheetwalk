@@ -106,15 +106,13 @@ def read(args):
             kept[number] = {name: reading.shrunk(picture, by) for name, picture in drawn.items()}
         save(drawn, f"winding {number}", out / "read" / f"w{number:03d}", log, pixel)
     if len(kept) > 1:
-        strip = reading.joined(scroll, out, kept, args.z, pixel * by)
-        save(strip, "all as one strip", out / "read" / f"w{min(kept):03d}-w{max(kept):03d}", log, pixel * by)
+        file = out / "read" / f"w{min(kept):03d}-w{max(kept):03d}"
+        save(reading.joined(scroll, out, kept, args.z, pixel * by), "all as one strip", file, log, pixel * by)
 
 
 def save(drawn, title, file, log, pixel, by=2):
     for name, picture in drawn.items():
-        if name == "papyrus":
-            picture = reading.stretched(picture)
-        reading.save(picture, f"{file}_{name}.png", pixel)
+        reading.save(picture, f"{file}_{name}.png", pixel, name == "papyrus")
     if "ink" in drawn:
         page = reading.page(drawn["papyrus"], drawn["ink"], by)
         reading.save(page, f"{file}_page.{'jpg' if max(page.shape) < LONGEST else 'png'}", by * pixel)

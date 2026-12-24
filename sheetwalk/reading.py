@@ -28,12 +28,14 @@ Image.MAX_IMAGE_PIXELS = None  # they are large, and our own
 PIXEL = 9.4  # um; the public ink detectors for whole scrolls are made for this
 LAYERS = 17
 SIDE, OVER = 640, 128  # pixels: edge of the blocks that are worked on, and what two of them share
-TOGETHER, ROWS, AHEAD = 1e9, 4, 2  # pixels of the windings drawn at the same time; rows of blocks; blocks fetched ahead
+TOGETHER = 1e9  # pixels of the windings drawn at the same time, and bytes of their points
+ROWS, AHEAD = 4, 2  # rows of blocks in which they are drawn; blocks fetched ahead
 STRIP = 1.5e8  # pixels of a strip of several windings; a larger one is made smaller
 BLANK = {"papyrus": 0}  # where there is nothing; the others are white there
 PAGE = (244, 226, 190), (150, 118, 78), (28, 22, 18)  # colours of bright and dark papyrus, and of ink
 LIT, MIDDLE, FAINT, FULL, DARKEST = 16, 0.62, 0.85, 0.15, 0.88  # its light: coarseness, mean; ink: from and to, cover
 COARSER, GAP, SHAPE = 3, 8, 1.5  # overview: most halvings of the scan, pixels between windings, width over height
+PART, MANY = 1024, 4000  # rows that are coloured at once; rows and columns that tell how bright a picture is
 REACH = 4  # voxels from a surface within which the ink of a 3D map belongs to it
 Strip = namedtuple("Strip", "number there at start end")  # a winding, its place, and where and how far its ends move
 SEAM = 0.1  # the last columns of a winding that lie on the next one as well are among this share of them
@@ -67,10 +69,11 @@ def pictures(scroll, folder, z_range=None, windings=None, detectors=None, ink_ma
         if min(points.shape[:2]) < 3:
             continue
         shape = tuple(int((n - 1) * step / size) + 1 for n in points.shape[:2])
-        total += np.prod(shape)
+        load = np.prod(shape) + points.nbytes
+        total += load
         if group and total > TOGETHER:
             yield from drawn(group)
-            group, total = [], np.prod(shape)
+            group, total = [], load
         group.append((number, points, step / size, shape))
     yield from drawn(group)
 
@@ -220,7 +223,7 @@ def smaller(scroll, folder, z_range=None, windings=None, pixel=PIXEL):
 def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
     """Pictures of consecutive windings as one strip, because a line of text runs on from one to the next.
 
-    drawn: by its number for every winding what `pictures` gave
+    drawn: by its number for every winding what `pictures` gave. They are taken out one by one, for the sake of memory
     The last columns of a winding lie on the same papyrus as the first ones of the next. There both are moved
     until they meet, less and less towards the middle of either winding, and the one picture fades into the other.
     """
@@ -257,7 +260,7 @@ def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
         square = np.pad(there[:-1, :-1] & there[1:, :-1] & there[:-1, 1:] & there[1:, 1:], ((0, 1), (0, 1)))
         begin, stop = np.ceil((corner - low) * size), np.floor((corner - low + grid.shape[1:] - 1) * size) + 1
         rows, columns = (slice(int(a), int(b)) for a, b in zip(begin, stop))
-        raw = [upright(drawn[part.number][name], sense) for name in names]
+        raw = [upright(picture, sense) for picture in drawn.pop(part.number).values()]
         for picture, strip in zip([*raw, np.broadcast_to(np.float32(1), raw[0].shape)], [*strips, total]):
             _lay(picture, square, ends, grid, begin / size - (corner - low), size, strip[rows, columns])
     rows, columns = (slice(n[0], n[-1] + 1) for n in (np.flatnonzero((total > 0).any(axis)) for axis in (1, 0)))
@@ -369,17 +372,19 @@ def overview(scroll, folder, windings=None, join=False, files=None, ink_map=None
     if join:
         sheets = joined(scroll, folder, drawn, pixel=pixel)
     else:
-        sheets, begin = {}, min(low[n] for n in drawn)
+        begin = min(low[n] for n in drawn)
         above = {n: round((low[n] - begin) * step / pixel) for n in drawn}
         end = max(above[n] + len(parts["papyrus"]) for n, parts in drawn.items())
-        for name in names:
-            rows = {n: (above[n], end - above[n] - len(parts[name])) for n, parts in drawn.items()}
-            pages = [
-                np.pad(upright(parts[name], sense), (rows[n], (0, GAP)), constant_values=BLANK.get(name, 1))
-                for n, parts in drawn.items()
-            ]
-            sheets[name] = upright(np.concatenate(pages, 1), sense)
-    return {name: folded(sheet, BLANK.get(name, 1)) for name, sheet in sheets.items()}, pixel
+        wide, left = sum(parts["papyrus"].shape[1] + GAP for parts in drawn.values()), 0
+        sheets = {name: np.full((end, wide), BLANK.get(name, 1), np.float32) for name in names}
+        for n in list(drawn):
+            for name, picture in drawn.pop(n).items():
+                picture, sheet = upright(picture, sense), sheets[name]
+                place = slice(above[n], above[n] + len(picture)), slice(left, left + picture.shape[1])
+                sheet[place] = picture
+            left = place[1].stop + GAP
+        sheets = {name: upright(sheet, sense) for name, sheet in sheets.items()}
+    return {name: folded(sheets.pop(name), BLANK.get(name, 1)) for name in names}, pixel
 
 
 def folded(sheet, blank):
@@ -388,8 +393,12 @@ def folded(sheet, blank):
     lines = max(round((width / (height + GAP) / SHAPE) ** 0.5), 1)
     if lines == 1:
         return sheet
-    sheet = np.pad(sheet, ((0, GAP), (0, -width % lines)), constant_values=blank)
-    return np.concatenate(np.split(sheet, lines, 1))
+    wide = -(-width // lines)
+    out = np.full((lines * (height + GAP), wide), blank, sheet.dtype)
+    for k in range(lines):
+        part = sheet[:, k * wide : (k + 1) * wide]
+        out[k * (height + GAP) :][:height, : part.shape[1]] = part
+    return out
 
 
 def opened(file, shape):
@@ -438,38 +447,48 @@ def upright(picture, sense):
 
 def page(papyrus, ink, by=2):
     """Both in one picture, `by` times smaller, the way a photograph would show them: dark ink on evenly lit papyrus."""
-    there = shrunk(papyrus > 0, by).astype(np.float32)
-    papyrus, ink = shrunk(stretched(papyrus), by) / np.maximum(there, 0.01), shrunk(ink, by)
-    # how bright it is around every place
-    light, share = (resized(gaussian_filter(p[::LIT, ::LIT], 8), there.shape) for p in (papyrus * there, there))
-    papyrus = np.clip(MIDDLE + papyrus - light / np.maximum(share, 0.01), 0, 1)
-    ink = DARKEST * np.clip((FAINT - ink) / (FAINT - FULL), 0, 1)
-    drawn = np.full((*there.shape, 3), 255, np.uint8)
-    for k, (bright, dark, black) in enumerate(zip(*PAGE)):
-        colour = dark + (bright - dark) * papyrus
-        drawn[..., k][there > 0.5] = (colour + (black - colour) * ink)[there > 0.5]
+    height, width = (n // by for n in papyrus.shape)
+    few, scale = papyrus[: height * by : LIT * by, : width * by : LIT * by], brightness(papyrus)
+    share = gaussian_filter((few > 0).astype(np.float32), 8)
+    light = gaussian_filter(stretched(few, scale), 8) / np.maximum(share, 0.01)  # how bright it is around every place
+    drawn = np.full((height, width, 3), 255, np.uint8)
+    for top in range(0, height, PART):
+        end = min(top + PART, height)
+        raw, dark = papyrus[top * by : end * by], shrunk(ink[top * by : end * by], by)
+        there = shrunk(raw > 0, by)  # where a pixel is not full of papyrus it counts for less
+        around = Image.fromarray(light).resize(
+            (width, end - top), Image.Resampling.BILINEAR, (0, top / LIT, width / LIT, end / LIT)
+        )
+        even = np.clip(MIDDLE + shrunk(stretched(raw, scale), by) / np.maximum(there, 0.01) - np.asarray(around), 0, 1)
+        cover = DARKEST * np.clip((FAINT - dark) / (FAINT - FULL), 0, 1)
+        for k, (bright, dim, black) in enumerate(zip(*PAGE)):
+            colour = dim + (bright - dim) * even
+            drawn[top:end, :, k][there > 0.5] = (colour + (black - colour) * cover)[there > 0.5]
     return drawn
 
 
 def shrunk(picture, by):
     """The mean of every square of so many pixels. What is left over at the end is cut off."""
     height, width = (n // by for n in picture.shape)
-    return picture[: height * by, : width * by].reshape(height, by, width, by).mean((1, 3))
+    return picture[: height * by, : width * by].reshape(height, by, width, by).mean((1, 3), dtype=np.float32)
 
 
-def resized(picture, shape):
-    return np.asarray(Image.fromarray(picture).resize(shape[::-1], Image.Resampling.BILINEAR))
-
-
-def save(picture, file, pixel=PIXEL):
-    """A picture with values from 0 to 1, or one in colours, with its true size."""
-    dots = 25400 / pixel
+def save(picture, file, pixel=PIXEL, stretch=False):
+    """A picture with values from 0 to 1, or one in colours, with its true size. stretch: it is brightness instead."""
+    dots, scale = 25400 / pixel, brightness(picture) if stretch else (0, 1)
     if picture.ndim == 2:
-        picture = (np.clip(picture, 0, 1) * 255).astype(np.uint8)
+        parts = (picture[top : top + PART] for top in range(0, len(picture), PART))
+        picture = np.concatenate([(stretched(part, scale) * 255).astype(np.uint8) for part in parts])
     Image.fromarray(picture).save(file, dpi=(dots, dots), quality=88)
 
 
-def stretched(papyrus):
-    """Brightness from 0 to 1, without the outermost hundredths."""
-    low, high = np.percentile(papyrus[papyrus > 0], (1, 99.5)) if papyrus.any() else (0, 1)
-    return np.clip((papyrus - low) / max(high - low, 1), 0, 1)
+def stretched(papyrus, scale):
+    """Brightness from 0 to 1 on this scale, see `brightness`."""
+    return np.clip((papyrus - np.float32(scale[0])) / np.float32(scale[1]), 0, 1)
+
+
+def brightness(papyrus):
+    """The darkest place that counts, and how much brighter the brightest is, without the outermost hundredths."""
+    few = papyrus[tuple(slice(None, None, max(n // MANY, 1)) for n in papyrus.shape)]
+    low, high = np.percentile(few[few > 0], (1, 99.5)) if few.any() else (0, 1)
+    return low, max(high - low, 1)
