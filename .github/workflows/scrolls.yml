@@ -79,13 +79,17 @@ jobs:
           name: ${{ matrix.scroll }}-count
           run-id: ${{ inputs.counted || github.run_id }}
           github-token: ${{ github.token }}
+      - run: tar -xJf "$NAME-count.tar.xz"
+      - if: inputs.counted
+        run: |
+          echo "::notice title=$NAME, numbers::$(python bench/renumber.py "$NAME")"
+          tar -cJf "$NAME-count.tar.xz" "$NAME"
       - if: inputs.counted
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.scroll }}-count
           path: ${{ matrix.scroll }}-count.tar.xz
           compression-level: 0
-      - run: tar -xJf "$NAME-count.tar.xz"
       - run: |
           sheetwalk unroll "$NAME" "$NAME" ${Z:+--z $Z} 2>&1 | tee unroll.txt || {
             python -c "t = open('unroll.txt').read()[-3500:]; print('::error title=$NAME::' + t.replace('%', '%25').replace('\n', '%0A'))"

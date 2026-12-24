@@ -64,6 +64,7 @@ AROUND = (32, 8)  # crossings to which one is compared, of every so many
 GROUP = 640.0  # voxels in the plane: size of the groups moved when all slabs are joined
 BLOCK = 8  # slabs cut through at a time then
 CORE = 600.0  # voxels around the axis from which the first winding is worked out
+STRAY = 0.5  # percent of the crossings that may lie inside the first winding
 WORKERS = 4
 CLEAR = 0.5  # share of the links around the axis from which on the sheets contradict a published sense
 NONE = np.iinfo(np.int16).min  # number of a crossing outside the main component
@@ -256,7 +257,8 @@ def number(scroll, out, names, recounts=RECOUNTS, log=print):
         firm = list(pool.map(_firmness, folders, moved))
     log(f"{size[main]} of {size.sum()} crossings numbered together")
     shards = lambda: (Shard(folder, way) for folder in folders)
-    first = _number_at_axis(shards(), axis, x, component, main)
+    lowest = innermost(np.concatenate([v[c == main] for v, c in zip(x, component)]))
+    first = min(_number_at_axis(shards(), axis, x, component, main), lowest - 1)
     written = [
         write_rays(out, name, shard, v - first, c, main, m, f)
         for name, shard, v, c, m, f in zip(names, shards(), x, component, moved, firm)
@@ -401,6 +403,15 @@ def _firmness(folder, moved):
     some = np.sort(np.random.default_rng(0).permutation(len(moved))[: max(len(moved) // AROUND[1], 2)])
     near = cKDTree(points[some]).query(points, k=min(AROUND[0], len(some)))[1]
     return np.round(100 * (moved[some][near] == moved[:, None]).mean((1, 2))).astype(np.uint8)
+
+
+def innermost(number):
+    """The lowest number that is more than a stray one.
+
+    In a crushed core more windings are found at some heights than at others. The first of them
+    lies inside the one that is nearest to the axis elsewhere.
+    """
+    return int(np.percentile(number, STRAY, method="lower"))
 
 
 def _number_at_axis(shards, axis, x, component, main):

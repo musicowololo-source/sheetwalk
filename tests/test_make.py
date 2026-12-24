@@ -108,6 +108,19 @@ def test_finished_trials_are_not_counted_again(paper, tmp_path, monkeypatch):
     assert asked[2:] == [0, 1, 2, 3, 4]
 
 
+def test_the_first_winding_is_the_innermost_that_is_found_anywhere(paper, tmp_path, monkeypatch):
+    call = ["make", str(paper.folder / "paper.json"), str(tmp_path), "--keep"]
+    cli.main(call)
+    right, at_axis = store.read(tmp_path / "winding_inference")["winding"], numbering._number_at_axis
+    # as if five windings of the core were missed at most heights
+    monkeypatch.setattr(numbering, "_number_at_axis", lambda *a: at_axis(*a) + 5)
+    cli.main(call)
+    again = store.read(tmp_path / "winding_inference")["winding"]
+    known = right != numbering.NONE
+    assert right[known].min() == paper.first
+    assert (right[known] - again[known] == paper.first - 1).all()
+
+
 def test_a_wide_scroll_is_worked_through_in_tiles(paper, tmp_path):
     scroll = volumes.Scroll(**json.loads((paper.folder / "paper.json").read_text()))
     generate.generate(scroll, tmp_path / "rays", split=2)
