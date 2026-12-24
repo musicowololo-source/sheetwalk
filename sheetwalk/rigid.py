@@ -12,6 +12,7 @@ import numba as nb
 import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import splu
+from scipy.spatial import cKDTree
 
 NODES = 6  # points of a row between the unknowns, in between the layout is linear. Rows may be torn: each has its own
 LONGEST = 4.0  # steps of the grid; a longer edge leads to another sheet
@@ -29,6 +30,9 @@ HOLD = 1e-3  # weight of the first layout. It places what hangs together nowhere
 RIM = 0.5  # steps by which the sheet is drawn out beyond its rim, which does not run along the grid
 BAD = 0.5  # misfit from which on a triangle gives way to any other that lies on the same place
 SQUEEZED = 1.5  # steps in the scroll on one step of the flat sheet: a triangle with more is not drawn out
+TORN = 2.0  # steps in the scroll between neighbours on the new grid from which on they are not on one sheet
+ENDS, NEXT = 0.1, 6.0  # the way around: share of a winding at either end that is looked at, steps to the sheet on top
+ENOUGH = 0.25  # share of the rows in which the two ends have to lie on each other
 
 
 @nb.njit(nogil=True, cache=True)
@@ -296,12 +300,60 @@ def _fill(corners, place, values, order, beyond, out):
                         out[i, j, k] = (1 - v - w) * values[a, k] + v * values[b, k] + w * values[c, k]
 
 
-def upright(place, z):
-    """The layout, turned as a whole so that on average the scroll's axis runs straight across the rows."""
-    p, h = place - place.mean(0), z - z.mean()
-    way = np.linalg.lstsq(p, h, rcond=None)[0]
-    size = np.linalg.norm(way)
-    return np.array([[way[1], -way[0]], [way[0], way[1]]]).T / size if size > 0 else np.eye(2)
+@nb.njit(nogil=True, cache=True)
+def _slope(corners, place, height):
+    """Which way a height rises on the flat sheet, in the mean of all triangles."""
+    along, across = 0.0, 0.0
+    for t in range(len(corners)):
+        a, b, c = corners[t]
+        one, two = height[b] - height[a], height[c] - height[a]
+        along += one * (place[c, 1] - place[a, 1]) - two * (place[b, 1] - place[a, 1])
+        across += two * (place[b, 0] - place[a, 0]) - one * (place[c, 0] - place[a, 0])
+    return np.array([along, across])
+
+
+def around(place, points, way, step):
+    """The way once around the scroll on the flat sheet: from places at the beginning of a winding to those at its end
+    that lie on top of them. None if too little is left of either.
+
+    way: about the same way
+    """
+    row, along = place @ [-way[1], way[0]] // step, place @ way
+    edge = ENDS * np.ptp(along)
+    first, last = np.flatnonzero(along < along.min() + edge), np.flatnonzero(along > along.max() - edge)
+    away, near = cKDTree(points[last]).query(points[first], distance_upper_bound=NEXT * step)
+    first, last = first[np.isfinite(away)], last[near[np.isfinite(away)]]
+    if not len(first):
+        return None
+    _, back = cKDTree(points[first]).query(points[last])  # one that lies beside the end is not the nearest of its own
+    both = np.linalg.norm(points[first[back]] - points[first], axis=-1) < 2 * step
+    enough = len(np.unique(row[first[both]])) > ENOUGH * len(np.unique(row))
+    return np.median(place[last[both]] - place[first[both]], 0) if enough else None
+
+
+def upright(corners, place, points, step):
+    """How to turn the layout as a whole. The rows are to run the way around the scroll, for that is what the lines of
+    its text do. Where it cannot be told, the axis of the scroll is to run straight across them on average."""
+    rise, used = _slope(corners, place, points[:, 0]), np.unique(corners)
+    way = np.array([rise[1], -rise[0]]) / max(np.linalg.norm(rise), 1e-9)
+    found = around(place[used], points[used], way, step) if way.any() else None
+    if found is not None:
+        way = found / np.linalg.norm(found)
+    return np.array([way, [-way[1], way[0]]]).T if way.any() else np.eye(2)
+
+
+def parted(points, weight, step):
+    """Which points of a surface are to stay. Where two parts of it lie side by side on the grid but far apart in the
+    scroll, those with less weight go, or a sheet would seem to lead from the one to the other. So does what is not
+    the corner of any square."""
+    there = np.isfinite(points[..., 0])
+    for axis in (0, 1):
+        stay, value, place = (a.swapaxes(0, axis) for a in (there, weight, points))
+        far, less = np.linalg.norm(np.diff(place, axis=0), axis=-1) > TORN * step, value[:-1] < value[1:]
+        stay[:-1] &= ~(far & less)
+        stay[1:] &= ~(far & ~less)
+    square = np.pad(there[:-1, :-1] & there[1:, :-1] & there[:-1, 1:] & there[1:, 1:], 1)
+    return square[1:, 1:] | square[:-1, 1:] | square[1:, :-1] | square[:-1, :-1]
 
 
 def lay_flat(points, step, more=None):
@@ -319,7 +371,7 @@ def lay_flat(points, step, more=None):
     if not len(used):
         return points, more
     values = np.concatenate([points, more], -1).reshape(len(place), -1)
-    flat = place @ upright(place[used], values[used, 0]) / step
+    flat = place @ upright(corners, place, values[:, :3], step) / step
     flat -= np.angle(np.exp(2j * np.pi * flat[used]).mean(0)) / (2 * np.pi)  # rows that need not move stay rows
     flat -= np.ceil(flat[used].min(0) - RIM)
     out = np.full((*(np.floor(flat[used].max(0) + RIM).astype(int)[::-1] + 1), values.shape[1]), np.nan)
@@ -328,4 +380,5 @@ def lay_flat(points, step, more=None):
     even = _squeezed(corners, flat, values) <= SQUEEZED * step
     _fill(corners, flat, values, order[even[order]], RIM, out)
     _fill(corners, flat, values, order, 0, out)  # what is drawn out gives way to what is there
+    out[~parted(out[..., :3], out[..., 3], step)] = np.nan
     return out[..., :3], out[..., 3:]

@@ -32,6 +32,7 @@ OTHER = {
     "PHerc0139": "20260102150214-to-20250728140407-r2",
     "PHerc0814": "20260309142202-to-20250804134230-r2",
 }
+UNKNOWN = {"PHerc1451"}  # here such a transform is missing
 EVERY = 8  # nodes of a patch, they are 2 voxels apart
 SURE = 80  # percent
 SLAB = 500  # slices that are in memory at once
@@ -126,6 +127,9 @@ def main():
     parser.add_argument("--beside", type=Path, help="other windings, see others.py")
     args = parser.parse_args()
 
+    if args.scroll in UNKNOWN:
+        print(f"{args.scroll}: its patches lie in another scan than our windings, and no way between them is known")
+        return
     found = list(patches(args.scroll))
     if not found:
         print(f"{args.scroll}: no patches")

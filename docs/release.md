@@ -4,8 +4,9 @@ of this tag on GitHub's own machines (the logs are under Actions):
 - `SCROLL-windings.tar.xz`: the windings, one tifxyz surface each, from the innermost, `w001`,
   outward. Each is laid flat the way the papyrus was before it was rolled: from row to row it goes
   along the scroll, from column to column along the papyrus in the direction in which the spiral runs
-  outward, one point every 18 voxels of the scan, each with a confidence. This is all you need to
-  render a winding or to look for ink.
+  outward, one point every 18 voxels of the scan, each with a confidence. A row runs the way a line of
+  text does, once around the scroll and a little further. Where the sheet is torn the grid has a gap.
+  This is all you need to render a winding or to look for ink.
 - `SCROLL-sheet.png`: the whole papyrus at a glance, all windings joined to one sheet the way it lay
   before it was rolled, broken into lines that are read from the left to the right. It begins with
   the outer end at the top left. One pixel is one point of the surfaces.

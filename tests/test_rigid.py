@@ -53,6 +53,31 @@ def test_the_sheet_stands_upright_and_is_not_turned_over():
     assert before @ after > 0.9 * np.linalg.norm(before) * np.linalg.norm(after)
 
 
+def test_the_way_around_the_scroll_is_found():
+    turn = np.linspace(0, 2 * np.pi * 1.02, 115)[1:]
+    radius = 300 + 3 * turn  # so the end lies 19 voxels above the beginning
+    line = np.stack([radius * np.sin(turn), radius * np.cos(turn)], -1) + 3000
+    points = np.concatenate([np.full((60, 114, 1), 1000.0), np.broadcast_to(line, (60, 114, 2))], -1)
+    points[..., 0] += np.arange(60)[:, None] * STEP
+    way = np.array([np.cos(0.05), np.sin(0.05)])
+    flat = np.stack([np.broadcast_to(radius * turn, (60, 114)), points[..., 0]], -1) @ np.array(
+        [way, [-way[1], way[0]]]
+    )
+    found = rigid.around(flat.reshape(-1, 2), points.reshape(-1, 3), np.array([1.0, 0.0]), STEP)
+    assert found @ way / np.linalg.norm(found) > np.cos(0.005)
+    assert np.linalg.norm(found) == pytest.approx(2 * np.pi * 310, rel=0.03)
+    less = flat[:, :90].reshape(-1, 2), points[:, :90].reshape(-1, 3)  # without its end
+    assert rigid.around(*less, np.array([1.0, 0.0]), STEP) is None
+
+
+def test_no_square_reaches_over_a_tear():
+    points = leaning()
+    points[:, 75:, 1:] += 300  # two parts side by side on the grid, but not in the scroll
+    flat, _ = rigid.lay_flat(points, STEP)
+    assert all(np.nanmax(np.linalg.norm(np.diff(flat, axis=k), axis=-1)) < 2 * STEP for k in (0, 1))
+    assert area(flat) == pytest.approx(area(leaning()), rel=0.04)
+
+
 def test_torn_rows_are_sewn_together():
     points, torn = leaning(), np.full((60, 170, 3), np.nan)
     for row, line in enumerate(points):
