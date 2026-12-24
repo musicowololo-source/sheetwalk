@@ -185,28 +185,36 @@ recounts decide what goes into `relative_windings.json`: two sheets stay in one 
 five counts agree on the distance between them. Of all pairs of sheets in the rows that people
 counted 84.1 % have the right distance, of those on which the counts agree 87.1 %.
 
-**PHerc. 0139, by 37 published windings.** Nothing was tuned on this scroll. Nine points out of
-ten on them (89.6 %) have one of our windings within 4 voxels. With one shift for the whole
-scroll, because the first number is a matter of choice, it is the right winding for 93.0 % of
-these, and the right one or its neighbour for 99.9 %. Left out are places where two of the
-published windings run on the same sheet, 12 % of their area.
+**PHerc. 0139, by 37 published windings.** Nothing was tuned on this scroll. The published windings
+cover slices 800 to 7,700. Of the points on them 87.1 % have one of our windings within 4 voxels.
+With one shift for the whole scroll, because the first number is a matter of choice, it is the right
+winding for 84.4 % of these, and the right one or its neighbour for 97.8 %. Between slices 3,000 and
+7,000 it is right for 90 %, towards both ends for fewer. Left out are places where two of the
+published windings run on the same sheet, 16.3 % of their area.
 
-**PHerc. 343, by a line that was read there before.** In October 2026 Erwin Nieuwlaar [read πᾶν τὸ
-γινόμε\[νον](https://github.com/Nieuwlaar/pherc343-first-letters) in this scroll and won a First
-Letters prize with it. His surface came from a spiral fit on a GPU, his ink from four detectors
-together. sheetwalk knew nothing of this. The line runs across its windings 23 and 22, and one
-detector that everybody can download sees the same letters there in the same places:
+**By letters that were read there before.** Two of this autumn's First Letters prizes went to
+scrolls of our list, [PHerc. 343](https://github.com/Nieuwlaar/pherc343-first-letters) by Erwin
+Nieuwlaar and [PHerc. 211](https://scrollprize.substack.com/p/first-letters-emerge-from-pherc-211)
+by Priyank Aranke. Both surfaces began as a spiral fit on a GPU, the second was then refined by
+hand. sheetwalk knew nothing of this. On its windings one detector that everybody can download
+sees the same letters in the same places:
 
-![The same line on the winner's surface and on ours, with the control](docs/known_line.jpg)
-*Top: the published surface, with the ink picture that was published along with it. Middle: windings
-23 and 22 of sheetwalk, moved into the frame of that surface so that one can compare them; the seam
-between the two runs through the first O. Bottom: the control, with the layers in reverse order. All
-three by Argus V3, which was trained on other scrolls and on another piece of PHerc. 343, not on
-this one. Grey is where there is no surface, or where ours lies more than 6 voxels beside the
-published one.*
+![Three lines of PHerc. 211 on the winner's surface and on ours, with the control](docs/three_lines.jpg)
+*PHerc. 211, three lines on 5.6 cm. Top: the published surface, with the ink picture that was published
+along with it. Middle: windings 19 and 18 of sheetwalk, cut out of its unrolling of the whole scroll
+just as they are and moved into the frame of that surface, so that one can compare them. In the second
+line stands καὶ ... τῆι διαφ..., as the papyrology team of the Vesuvius Challenge reads it. Bottom: the
+control, with the layers in reverse order. The correlation of our ink with the published picture is 0.79, that of
+the control 0.02. Argus V3 made all three; it was not trained on this scroll.*
 
-This is all it took, on four processor cores in half an hour, and the ink in another quarter of
-one:
+![A line of PHerc. 343 on the winner's surface and on ours, with the control](docs/known_line.jpg)
+*PHerc. 343, πᾶν τὸ γινόμε\[νον, in the same order. The line runs across windings 23 and 22, and the seam
+between the two goes through the first O. Argus V3 was trained on another piece of this scroll, not on
+this one. In both pictures grey is where there is no surface, or where ours lies more than 6 voxels
+beside the published one.*
+
+For the line of PHerc. 343 this is all it took, on four processor cores in half an hour, and the
+ink in another quarter of one:
 
 ```sh
 sheetwalk make   PHerc0343 p343 --z 9408 11136
@@ -253,8 +261,11 @@ Every number here comes from a script in [bench](bench).
 - **Broken papyrus.** Where a gap or a crushed layer runs through the scroll, the count on its far
   side can be off by one, two or three windings. The windings beyond are still whole and in the
   right order, only their number is wrong. PHerc. 1447 has such places.
-- **A destroyed core.** In PHerc. 0191 and PHerc. 0257 the innermost sheets are gone or folded over
-  themselves. There the numbers of the inner windings are a guess.
+- **A destroyed or flattened core.** In PHerc. 0191 and PHerc. 0257 the innermost sheets are gone or
+  folded over themselves; PHerc. 1299 and PHerc. 0814 are pressed flat. There more windings are
+  counted at some heights than at others, while the outer windings keep their numbers all along the
+  scroll. Winding 1 is then the innermost one that is found anywhere, and the numbers of the inner
+  windings are a guess. [heights.py](bench/heights.py) shows how steady the numbers of a count are.
 - **Large folds lying flat.** Where a stack of sheets folds back on itself, a ray along the normal
   meets the same sheets twice. On PHerc. 1447 the numbers jump by four to six across one such fold.
 - **It is no better than the surface prediction.** Where the prediction has no sheet for more than
