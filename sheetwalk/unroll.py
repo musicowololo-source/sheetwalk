@@ -187,7 +187,7 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
         points, signs = points[..., :3], np.nan_to_num(points[..., 3:])
         level = confidence.percent(signs, step) if signs.size else np.zeros(points.shape[:2])
         points, level = rigid.lay_flat(points, step, level[..., None])
-        more = dict(confidence=np.nan_to_num(level[..., 0]).round().astype(np.uint8)) if signs.size else {}
+        more = dict(confidence=np.nan_to_num(level[..., 0]).clip(0, 100).round().astype(np.uint8)) if signs.size else {}
         name = f"w{w:03d}"
         return write_surface(folder / FOLDER / name, points, f"{scroll.name}_{name}", step, voxel, **more)
 

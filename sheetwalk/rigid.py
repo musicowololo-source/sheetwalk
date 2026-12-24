@@ -28,6 +28,7 @@ LAST = 6  # turns that tell where the points are going
 HOLD = 1e-3  # weight of the first layout. It places what hangs together nowhere
 RIM = 0.5  # steps by which the sheet is drawn out beyond its rim, which does not run along the grid
 BAD = 0.5  # misfit from which on a triangle gives way to any other that lies on the same place
+SQUEEZED = 1.5  # steps in the scroll on one step of the flat sheet: a triangle with more is not drawn out
 
 
 @nb.njit(nogil=True, cache=True)
@@ -249,6 +250,22 @@ def layout(points, step):
 
 
 @nb.njit(nogil=True, cache=True)
+def _squeezed(corners, place, points):
+    """How far one step on the flat sheet leads in the scroll, by every triangle: the mean of all directions."""
+    out = np.empty(len(corners))
+    for t in range(len(corners)):
+        a, b, c = corners[t]
+        bx, by = place[b, 0] - place[a, 0], place[b, 1] - place[a, 1]
+        cx, cy = place[c, 0] - place[a, 0], place[c, 1] - place[a, 1]
+        square = 0.0
+        for k in range(3):
+            u, v = points[b, k] - points[a, k], points[c, k] - points[a, k]
+            square += (u * cy - v * by) ** 2 + (v * bx - u * cx) ** 2
+        out[t] = np.sqrt(square / 2) / max(abs(bx * cy - by * cx), 1e-9)
+    return out
+
+
+@nb.njit(nogil=True, cache=True)
 def _fill(corners, place, values, order, beyond, out):
     """Give every point of a regular grid the values there of the triangle that lies on it, the last one in order.
 
@@ -306,7 +323,9 @@ def lay_flat(points, step, more=None):
     flat -= np.angle(np.exp(2j * np.pi * flat[used]).mean(0)) / (2 * np.pi)  # rows that need not move stay rows
     flat -= np.ceil(flat[used].min(0) - RIM)
     out = np.full((*(np.floor(flat[used].max(0) + RIM).astype(int)[::-1] + 1), values.shape[1]), np.nan)
-    first = values[corners, 3].min(1) - np.where(misfit > BAD, np.ptp(values[used, 3]) + 1, 0)
-    for beyond in (RIM, 0):  # what is drawn out gives way to what is there
-        _fill(corners, flat, values, np.argsort(first, kind="stable"), beyond, out)
+    last = np.where(misfit > BAD, np.ptp(values[used, 3]) + 1, 0)
+    order = np.argsort(values[corners, 3].min(1) - last, kind="stable")
+    even = _squeezed(corners, flat, values) <= SQUEEZED * step
+    _fill(corners, flat, values, order[even[order]], RIM, out)
+    _fill(corners, flat, values, order, 0, out)  # what is drawn out gives way to what is there
     return out[..., :3], out[..., 3:]

@@ -40,7 +40,7 @@ def look(place, again):
     level = tifffile.imread(place / "confidence.tif")
     if again:
         points, level = rigid.lay_flat(points, step, level[..., None])
-        level = np.nan_to_num(level[..., 0]).round().astype(np.uint8)
+        level = np.nan_to_num(level[..., 0]).clip(0, 100).round().astype(np.uint8)
         meta = json.loads((place / "meta.json").read_text())
         voxel = (meta["area_cm2"] / meta["area_vx2"]) ** 0.5 * 1e4 if meta.get("area_cm2") else None
         write_surface(place, points, meta["uuid"], step, voxel, confidence=level)

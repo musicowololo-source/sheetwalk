@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 
 from sheetwalk import rigid
 
@@ -69,6 +70,14 @@ def test_a_hole_stays_a_hole():
     assert area(flat) == pytest.approx(area(points), rel=0.04)
     known, found = (p[np.isfinite(p[..., 0])] for p in (points, flat))
     away = np.sqrt(((found[::7, None] - known) ** 2).sum(-1).min(1))
+    assert away.max() < 1.1 * STEP
+
+
+def test_slim_triangles_at_the_rim_throw_no_point_off_the_sheet():
+    points = leaning()
+    points[0, 5::7] = points[1, 5::7] - [0.01, 0, 0]
+    flat, _ = rigid.lay_flat(points, STEP)
+    away, _ = cKDTree(points.reshape(-1, 3)).query(flat[np.isfinite(flat[..., 0])])
     assert away.max() < 1.1 * STEP
 
 

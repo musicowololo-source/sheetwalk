@@ -261,11 +261,10 @@ def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
         for picture, strip in zip([*raw, np.broadcast_to(np.float32(1), raw[0].shape)], [*strips, total]):
             _lay(picture, square, ends, grid, begin / size - (corner - low), size, strip[rows, columns])
     rows, columns = (slice(n[0], n[-1] + 1) for n in (np.flatnonzero((total > 0).any(axis)) for axis in (1, 0)))
-    strips, total = strips[:, rows, columns], total[rows, columns]
-    return {
-        name: upright(np.where(total > 0, strip / np.maximum(total, 1e-9), BLANK.get(name, 1)), sense)
-        for name, strip in zip(names, strips)
-    }
+    for name, strip in zip(names, strips):  # in place, for the sake of memory
+        np.divide(strip, total, out=strip, where=total > 0)
+        strip[total == 0] = BLANK.get(name, 1)
+    return {name: upright(strip[rows, columns], sense) for name, strip in zip(names, strips)}
 
 
 def seam(inner, outer, step, usual=None):
