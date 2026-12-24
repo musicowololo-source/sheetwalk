@@ -80,43 +80,44 @@ def read(args):
     if "ct" not in scroll.facts:
         sys.exit("the description of this scroll names no scan (key `ct`)")
     counted(scroll, out)
+    pixel, looking = args.pixel or reading.PIXEL, args.ink or args.control
+    ink_map = None if args.map is None else args.map or scroll.facts.get("ink_map")
+    if args.map is not None and not ink_map:
+        sys.exit("no 3D ink map of this scroll is known, so give the address of one: --map ZARR")
+    if looking and (ink_map or (args.pixel and not args.overview)):
+        sys.exit(f"--ink and --control read the scan with pixels of {reading.PIXEL} um, without --map and --pixel")
     (out / "read").mkdir(exist_ok=True)
     if args.overview:
         files = {"ink": lambda number: out / "read" / f"w{number:03d}_ink.png"} if args.ink else {}
-        sheets, pixel = reading.overview(scroll, out, args.windings, args.join, files)
-        for name, file in ("papyrus", "overview.png"), ("ink", "overview_ink.png"):
-            if name in sheets:
-                picture = reading.stretched(sheets[name]) if name == "papyrus" else sheets[name]
-                reading.save(picture, out / "read" / file, pixel)
-                log(f"{out / 'read' / file}, {pixel:.0f} um per pixel")
+        sheets, pixel = reading.overview(scroll, out, args.windings, args.join, files, ink_map, args.pixel)
+        save(sheets, "all windings", out / "read" / "overview", log, pixel, by=1)
         return
     detectors = {}
-    if args.ink or args.control:
+    if looking:
         from . import ink  # needs PyTorch, nothing else does
 
         network = ink.load(args.detector)
         detectors["ink"] = lambda layers: 1 - ink.read(network, layers, args.stride)
         if args.control:
             detectors["control"] = lambda layers: detectors["ink"](layers[::-1])
-    kept, by = {}, reading.smaller(scroll, out, args.z, args.windings) if args.join else 1
-    for number, drawn in reading.pictures(scroll, out, args.z, args.windings, detectors):
+    kept, by = {}, reading.smaller(scroll, out, args.z, args.windings, pixel) if args.join else 1
+    for number, drawn in reading.pictures(scroll, out, args.z, args.windings, detectors, ink_map, pixel):
         if args.join:
             kept[number] = {name: reading.shrunk(picture, by) for name, picture in drawn.items()}
-        save(drawn, f"winding {number}", out / "read" / f"w{number:03d}", log)
+        save(drawn, f"winding {number}", out / "read" / f"w{number:03d}", log, pixel)
     if len(kept) > 1:
-        strip = reading.joined(scroll, out, kept, args.z, reading.PIXEL * by)
-        name = f"w{min(kept):03d}-w{max(kept):03d}"
-        save(strip, "all as one strip", out / "read" / name, log, reading.PIXEL * by)
+        strip = reading.joined(scroll, out, kept, args.z, pixel * by)
+        save(strip, "all as one strip", out / "read" / f"w{min(kept):03d}-w{max(kept):03d}", log, pixel * by)
 
 
-def save(drawn, title, file, log, pixel=reading.PIXEL):
+def save(drawn, title, file, log, pixel, by=2):
     for name, picture in drawn.items():
         if name == "papyrus":
             picture = reading.stretched(picture)
         reading.save(picture, f"{file}_{name}.png", pixel)
     if "ink" in drawn:
-        page = reading.page(drawn["papyrus"], drawn["ink"])
-        reading.save(page, f"{file}_page.{'jpg' if max(page.shape) < LONGEST else 'png'}", 2 * pixel)
+        page = reading.page(drawn["papyrus"], drawn["ink"], by)
+        reading.save(page, f"{file}_page.{'jpg' if max(page.shape) < LONGEST else 'png'}", by * pixel)
     height, width = drawn["papyrus"].shape
     log(f"{title}: {width} x {height} pixels of {pixel:.1f} um")
 
@@ -182,12 +183,25 @@ def main(argv=None):
         "--overview",
         action="store_true",
         help="draw only one small picture: all windings side by side, with --join as one sheet; "
-        "with --ink another one of the ink, from the pictures that `read --ink` made before",
+        "with --map or --ink another one of the ink, for --ink from the pictures that `read --ink` made before",
     )
     read_.add_argument(
         "--join", action="store_true", help="draw them as one strip too: a line of text runs on from one to the next"
     )
     read_.add_argument("--ink", action="store_true", help="look for ink too (needs PyTorch, see the README)")
+    read_.add_argument(
+        "--map",
+        nargs="?",
+        const="",
+        metavar="ZARR",
+        help="show the ink of a 3D ink map of the whole scroll (default: the one published for this scroll)",
+    )
+    read_.add_argument(
+        "--pixel",
+        type=float,
+        metavar="UM",
+        help="size of a pixel (default: 9.4, what the detectors are made for; in the overview one for every point)",
+    )
     read_.add_argument(
         "--control", action="store_true", help="and again with the layers in reverse order: what shows then is no ink"
     )

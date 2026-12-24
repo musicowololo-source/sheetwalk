@@ -55,11 +55,18 @@ jobs:
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
       - run: for part in count windings; do tar -xJf "$NAME-$part.tar.xz"; done
-      - run: sheetwalk read "$NAME" "$NAME" --overview --join && mv "$NAME/read/overview.png" "$NAME-sheet.png"
+      - name: Draw it as one sheet, with its text where there is a 3D ink map
+        run: |
+          map=$(grep -A 9 "\"$NAME\"" sheetwalk/scrolls.json | grep -q ink_map && echo --map || true)
+          sheetwalk read "$NAME" "$NAME" --overview --join $map
+          mv "$NAME/read/overview_papyrus.png" "$NAME-sheet.png"
+          if [ "$map" ]; then mv "$NAME/read/overview_page.jpg" "$NAME-text.jpg"; fi
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.scroll }}-sheet
-          path: ${{ matrix.scroll }}-sheet.png
+          path: |
+            ${{ matrix.scroll }}-sheet.png
+            ${{ matrix.scroll }}-text.jpg
           compression-level: 0
 
   release:

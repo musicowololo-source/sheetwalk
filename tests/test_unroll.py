@@ -7,6 +7,7 @@ from itertools import product
 import numpy as np
 import pytest
 import tifffile
+from conftest import write_zarr
 from PIL import Image
 
 from sheetwalk import cli, contour, field, flatten, layers, patches, reading, unroll, volumes
@@ -210,7 +211,7 @@ def test_the_overview_begins_with_the_outermost_winding(unrolled, monkeypatch):
     assert 1 < wide / len(lines) < 2.25
     assert (lines[: len(picture)] == picture[:, :wide]).all()
     cli.main(["read", str(scroll.folder / "paper.json"), str(out), "--overview"])
-    assert (out / "read" / "overview.png").exists()
+    assert (out / "read" / "overview_papyrus.png").exists()
 
 
 def test_the_overview_can_be_one_sheet(unrolled, monkeypatch):
@@ -236,6 +237,46 @@ def test_the_overview_shows_the_ink_where_the_papyrus_is(unrolled, monkeypatch, 
     ink, mark = sheets["ink"] < 0.5, sheets["papyrus"] > 180
     assert ink.shape == mark.shape and ink.sum() == pytest.approx(mark.sum(), abs=4)
     assert np.abs(np.argwhere(ink).mean(0) - np.argwhere(mark).mean(0)).max() < 1
+
+
+@pytest.fixture(scope="module")
+def ink_map(unrolled, tmp_path_factory):
+    """A 3D map with ink where the bright mark is on the papyrus, in two resolutions."""
+    scroll, folder = unrolled[0], tmp_path_factory.mktemp("ink") / "map.zarr"
+    at = np.stack(np.meshgrid(0, np.arange(512), np.arange(512), indexing="ij"), -1)[0]
+    there = (np.round(scroll.winding(at)) == scroll.mark["winding"]) & (np.abs(scroll.turn(at) - 0.15) < 0.05)
+    z = np.arange(256)[:, None, None]
+    ink = (there & (z >= scroll.mark["z"][0]) & (z < scroll.mark["z"][1])).astype(np.uint8) * 250
+    write_zarr(folder / "0", ink, 128)
+    write_zarr(folder / "1", ink.reshape(128, 2, 256, 2, 256, 2).max((1, 3, 5)), 128)
+    return folder
+
+
+@pytest.mark.parametrize("pixel", [reading.PIXEL, 3 * reading.PIXEL])
+def test_a_map_of_the_ink_is_drawn_where_the_ink_lies(unrolled, ink_map, monkeypatch, pixel):
+    scroll, out = unrolled
+    monkeypatch.setattr(reading, "COARSER", 0)  # the scan of the test has one resolution only
+    paper, number = cli.open_scroll(str(scroll.folder / "paper.json")), scroll.mark["winding"]
+    assert reading.mapped(paper, ink_map, pixel).scale == (1 if pixel == reading.PIXEL else 2)
+    drawn = dict(reading.pictures(paper, out, windings=(number - 1, number + 1), ink_map=ink_map, pixel=pixel))
+    ink, mark = drawn[number]["ink"] < 0.5, drawn[number]["papyrus"] > 150
+    assert ink.sum() == pytest.approx(mark.sum(), rel=0.1)
+    assert (ink & mark).sum() > 0.9 * mark.sum()
+    # past its end a winding goes on for a little on the next one
+    assert all((drawn[n]["ink"] < 0.5).sum() < 0.02 * mark.sum() for n in (number - 1, number + 1))
+
+
+def test_the_overview_shows_a_map_of_the_ink(unrolled, ink_map, monkeypatch):
+    scroll, out = unrolled
+    monkeypatch.setattr(reading, "COARSER", 0)
+    command = ["read", str(scroll.folder / "paper.json"), str(out), "--overview", "--join", "--pixel", "50"]
+    cli.main([*command, "--map", str(ink_map)])
+    ink, papyrus = (np.asarray(Image.open(out / "read" / f"overview_{name}.png")) for name in ("ink", "papyrus"))
+    assert ink.shape == papyrus.shape
+    assert (ink < 128).sum() == pytest.approx((papyrus > 200).sum(), rel=0.1)
+    assert ((ink < 128) & (papyrus > 200)).sum() > 0.9 * (ink < 128).sum()
+    with pytest.raises(SystemExit, match="no 3D ink map"):
+        cli.main([*command, "--map"])
 
 
 def test_sure_pieces_know_their_winding(unrolled):

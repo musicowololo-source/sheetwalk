@@ -57,8 +57,12 @@ def grey(image):
 def scan(scroll, coarser=0):
     """The scan at the resolution of the count, or 2**coarser times coarser."""
     root, level = scroll.facts["ct"].rsplit("/", 1)
-    root = root if "://" in root or Path(root).is_absolute() else f"{BUCKET}/{root}"
-    return Zarr(f"{root}/{int(level) + coarser}")
+    return Zarr(f"{address(root)}/{int(level) + coarser}")
+
+
+def address(root):
+    """Of a volume given by its URL, by an absolute path or by its place in the public bucket."""
+    return root if "://" in str(root) or Path(root).is_absolute() else f"{BUCKET}/{root}"
 
 
 def crossings(root, z):

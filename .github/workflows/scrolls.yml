@@ -13,6 +13,9 @@ on:
       z:
         description: Only these slices, such as 3648 4224 (empty for all)
         default: ""
+      counted:
+        description: Number of an earlier run whose counts are to be unrolled (empty to count now)
+        default: ""
 
 permissions:
   contents: read
@@ -27,6 +30,7 @@ env:
 
 jobs:
   count:
+    if: ${{ !inputs.counted }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -53,6 +57,9 @@ jobs:
   unroll:
     needs: count
     if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -70,8 +77,20 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.scroll }}-count
+          run-id: ${{ inputs.counted || github.run_id }}
+          github-token: ${{ github.token }}
+      - if: inputs.counted
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.scroll }}-count
+          path: ${{ matrix.scroll }}-count.tar.xz
+          compression-level: 0
       - run: tar -xJf "$NAME-count.tar.xz"
-      - run: sheetwalk unroll "$NAME" "$NAME" ${Z:+--z $Z} | tee unroll.txt
+      - run: |
+          sheetwalk unroll "$NAME" "$NAME" ${Z:+--z $Z} 2>&1 | tee unroll.txt || {
+            python -c "t = open('unroll.txt').read()[-3500:]; print('::error title=$NAME::' + t.replace('%', '%25').replace('\n', '%0A'))"
+            exit 1
+          }
       - run: tar -cJf "$NAME-windings.tar.xz" "$NAME/windings"
       - uses: actions/upload-artifact@v7
         with:
@@ -90,7 +109,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.scroll }}-overview
-          path: ${{ matrix.scroll }}/read/overview.png
+          path: ${{ matrix.scroll }}/read/overview_papyrus.png
       - name: Do the windings lie on the predicted sheets?
         run: |
           python bench/cover.py "$NAME" "$NAME" | tee cover.txt

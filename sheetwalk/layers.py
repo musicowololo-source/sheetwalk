@@ -38,11 +38,38 @@ def _sample(volume, corner, points, normals, offsets, out):
                 out[k, i, j] = (1 - a) * near + a * far + 0.5
 
 
-class Chunks:
-    """Boxes of a zarr array, read by several threads. The chunks used last stay in memory."""
+@nb.njit(nogil=True)
+def strongest(points, normals, offsets, scale, layer, slots, data, out):
+    """The largest value among the voxels at points + offset * normal, into out[row, column].
 
-    def __init__(self, array):
+    data: chunks of one layer, side by side in the volume. slots: where in it each of them is, or -1
+    scale: how many voxels of the points one voxel of the volume is long
+    """
+    deep, tall, wide = data.shape[1:]
+    for i in range(points.shape[0]):
+        for j in range(points.shape[1]):
+            for offset in offsets:
+                z = (points[i, j, 0] + offset * normals[i, j, 0] + 0.5) / scale
+                y = (points[i, j, 1] + offset * normals[i, j, 1] + 0.5) / scale
+                x = (points[i, j, 2] + offset * normals[i, j, 2] + 0.5) / scale
+                if not (z >= layer * deep and z < (layer + 1) * deep and y >= 0 and x >= 0):
+                    continue
+                p, q, r = int(z), int(y), int(x)
+                if q // tall < slots.shape[0] and r // wide < slots.shape[1]:
+                    slot = slots[q // tall, r // wide]
+                    if slot >= 0:
+                        out[i, j] = max(out[i, j], data[slot, p % deep, q % tall, r % wide])
+
+
+class Chunks:
+    """Boxes of a zarr array, read by several threads. The chunks used last stay in memory.
+
+    scale: how many voxels of the count one of its voxels is long
+    """
+
+    def __init__(self, array, scale=1):
         self.array, self.most = array, max(24, int(KEPT / np.prod(array.chunks) / array.dtype.itemsize))
+        self.scale = float(scale)
         self.held, self.lock = OrderedDict(), threading.Lock()
 
     def chunk(self, index):

@@ -6,6 +6,7 @@
   "lasagna": "PHercParis4/representations/predictions/lasagna/20260411134726-lasagna-20260419180421-L2/PHercParis4-20260411134726-las-sd2-5b17ff6c.lasagna.json",
   "umbilicus": "PHercParis4/representations/umbilicus/20260411134726-umbilicus-20260524235033.json",
   "ct": "PHercParis4/volumes/20260411134726-2.400um-0.2m-78keV-masked.zarr/2",
+  "ink_map": "PHercParis4/representations/predictions/ink-3d/20260411134726-ink3d-20260926084000-student-v12A-25000-c7766be9-L1.zarr",
   "umbilicus_scale": 4,
   "sense": "CW"
  },

@@ -8,7 +8,7 @@ sense of the spiral tells which end of the scroll is its top.
 import re
 from collections import deque, namedtuple
 from concurrent.futures import ThreadPoolExecutor
-from itertools import product
+from itertools import count, product
 from pathlib import Path
 
 import numpy as np
@@ -18,8 +18,9 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from . import view
 from .contour import OVERLAP
 from .inputs import facts, read_surface
-from .layers import Chunks, finer, sample
+from .layers import Chunks, finer, sample, strongest
 from .unroll import FOLDER, normals
+from .volumes import WORKERS, Zarr
 
 Image.MAX_IMAGE_PIXELS = None  # they are large, and our own
 PIXEL = 9.4  # um; the public ink detectors for whole scrolls are made for this
@@ -30,7 +31,8 @@ STRIP = 1.5e8  # pixels of a strip of several windings; a larger one is made sma
 BLANK = {"papyrus": 0}  # where there is nothing; the others are white there
 PAGE = (244, 226, 190), (150, 118, 78), (28, 22, 18)  # colours of bright and dark papyrus, and of ink
 LIT, MIDDLE, FAINT, FULL, DARKEST = 16, 0.62, 0.85, 0.15, 0.88  # its light: coarseness, mean; ink: from and to, cover
-COARSER, GAP, SHAPE = 3, 8, 1.5  # overview: halvings of the scan, pixels between windings, width over height
+COARSER, GAP, SHAPE = 3, 8, 1.5  # overview: most halvings of the scan, pixels between windings, width over height
+REACH = 4  # voxels from a surface within which the ink of a 3D map belongs to it
 Strip = namedtuple("Strip", "number points low at start end")  # a winding, and where and how far its ends are moved
 SEAM = 0.1  # the last columns of a winding that lie on the next one as well are among this share of them
 SAME = 3.0  # voxels that two surfaces of one and the same sheet lie apart at most
@@ -39,25 +41,51 @@ TORN = 1.3  # a hole is not bridged if its two sides lie so many times as far ap
 STEADY, FADE = 8.0, 40  # joining windings: rows over which the way along is smoothed, pixels in which one fades out
 
 
-def pictures(scroll, folder, z_range=None, windings=None, detectors=None):
+def pictures(scroll, folder, z_range=None, windings=None, detectors=None, ink_map=None, pixel=PIXEL):
     """Yields the number of every unrolled winding, and pictures of it by name.
 
     "papyrus" is the brightness of the scan on the surface. The others are made by detectors: by
     name, functions from a stack of layers, the outermost first, to a picture from 0 to 1.
+
+    Without detectors there is a choice of
+    ink_map: a published 3D map of the ink, a zarr with several resolutions. The strongest ink near the surface is "ink"
+    pixel: um. A coarser resolution of the scan and of the map is read for larger ones
     """
-    chunks, pixel = Chunks(view.scan(scroll)), PIXEL / scroll.facts["voxel_size_um"]
-    group, size = [], 0
-    for number, place in places(folder, windings):
-        points, step = between(place, z_range)
+    size, sense = pixel / scroll.facts["voxel_size_um"], facts(folder)["spiral_outward_sense"]
+    coarser = min(max(int(np.log2(pixel / PIXEL)), 0), COARSER)
+    chunks, ink = Chunks(view.scan(scroll, coarser), 2**coarser), ink_map and mapped(scroll, ink_map, pixel)
+
+    def drawn(group):
+        if detectors:
+            return _together(group, chunks, size, scroll.axis, sense, detectors)
+        return _plain(group, chunks, ink, sense)
+
+    group, total = [], 0
+    for (number, _), (points, step) in ahead(lambda found: between(found[1], z_range), places(folder, windings), 4):
         if min(points.shape[:2]) < 3:
             continue
-        shape = tuple(int((n - 1) * step / pixel) + 1 for n in points.shape[:2])
-        size += np.prod(shape)
-        if group and size > TOGETHER:
-            yield from _together(group, chunks, pixel, scroll.axis, facts(folder)["spiral_outward_sense"], detectors)
-            group, size = [], np.prod(shape)
-        group.append((number, points, step / pixel, shape))
-    yield from _together(group, chunks, pixel, scroll.axis, facts(folder)["spiral_outward_sense"], detectors)
+        shape = tuple(int((n - 1) * step / size) + 1 for n in points.shape[:2])
+        total += np.prod(shape)
+        if group and total > TOGETHER:
+            yield from drawn(group)
+            group, total = [], np.prod(shape)
+        group.append((number, points, step / size, shape))
+    yield from drawn(group)
+
+
+def mapped(scroll, root, pixel):
+    """The coarsest resolution of a 3D ink map whose voxels are no larger than the pixels, or the finest one."""
+    tall, found = view.scan(scroll).shape[0], None
+    for level in count():
+        try:
+            array = Zarr(f"{view.address(root)}/{level}")
+        except FileNotFoundError:
+            if found is None:
+                raise
+            return found
+        scale = 2.0 ** round(np.log2(tall / array.shape[0]))
+        if found is None or scale * scroll.facts["voxel_size_um"] < 1.1 * pixel:
+            found = Chunks(array, scale)
 
 
 def _together(group, chunks, pixel, axis, sense, detectors):
@@ -65,8 +93,8 @@ def _together(group, chunks, pixel, axis, sense, detectors):
 
     group: for every winding its number, points, pixels from one point to the next, and height and width in pixels
     """
-    offsets = np.arange(LAYERS // 2, -LAYERS // 2, -1) * pixel if detectors else np.zeros(1)
-    detectors = dict(papyrus=lambda layers: layers[len(layers) // 2].astype(np.float32), **(detectors or {}))
+    offsets = np.arange(LAYERS // 2, -LAYERS // 2, -1) * pixel
+    detectors = dict(papyrus=lambda layers: layers[len(layers) // 2].astype(np.float32), **detectors)
     blank = {name: BLANK.get(name, 1) for name in detectors}
     pages = {
         number: {name: np.full(shape, value, np.float16) for name, value in blank.items()}
@@ -99,6 +127,64 @@ def _together(group, chunks, pixel, axis, sense, detectors):
         yield number, {name: upright(page.astype(np.float32), sense) for name, page in drawn.items()}
 
 
+def _plain(group, chunks, ink, sense):
+    """The same from the scan alone, and from a map of the ink."""
+    papyrus = _strongest(group, chunks, np.zeros(1), sense)
+    near = ink and _strongest(group, ink, np.linspace(-REACH, REACH, 5), sense)
+    for number, *_ in group:
+        parts = dict(papyrus=papyrus.pop(number).astype(np.float32))
+        if ink:
+            parts["ink"] = 1 - near.pop(number) / np.float32(255)
+        yield number, {name: upright(picture, sense) for name, picture in parts.items()}
+
+
+def _strongest(group, chunks, offsets, sense):
+    """The largest value of a volume at these offsets from the surface, for every pixel of all windings. Its
+    chunks are read layer after layer, so that each is fetched once."""
+    size, grid = np.multiply(chunks.array.chunks, chunks.scale), chunks.array.grid()
+    out, aside = {number: np.zeros(shape, np.uint8) for number, *_, shape in group}, 2 * REACH + 20
+    heights = {n: (np.fmin.reduce(points[..., 0], 1), np.fmax.reduce(points[..., 0], 1)) for n, points, *_ in group}
+
+    def load(layer):
+        rows, wanted = {}, np.zeros(grid[1:], bool)
+        begin, end = layer * size[0] - aside, (layer + 1) * size[0] + aside
+        for number, points, _, _ in group:
+            near = np.flatnonzero((heights[number][1] >= begin) & (heights[number][0] < end))
+            if len(near):
+                rows[number] = near[[0, -1]]
+                part = points[near[0] : near[-1] + 1]
+                part = part[(part[..., 0] >= begin) & (part[..., 0] < end)][:, 1:]
+                for by in product((-aside, aside), repeat=2):
+                    place = np.clip((part + by) / size[1:], 0, np.subtract(grid[1:], 1)).astype(int)
+                    wanted[tuple(place.T)] = True
+        wanted = list(zip(*np.nonzero(wanted)))
+        slots, data = np.full(grid[1:], -1), np.empty((len(wanted), *chunks.array.chunks), np.uint8)
+
+        def fetch(slot):
+            chunk = chunks.array.chunk(layer, *wanted[slot])
+            if chunk is not None:
+                data[slot], slots[wanted[slot]] = chunk, slot
+
+        with ThreadPoolExecutor(WORKERS) as pool:
+            list(pool.map(fetch, range(len(wanted))))
+        return rows, slots, data
+
+    with ThreadPoolExecutor(WORKERS // 16) as pool:
+        for layer, (rows, slots, data) in ahead(load, range(grid[0]), 1):
+
+            def draw(winding):
+                number, points, step, shape = winding
+                if number in rows:
+                    first, last = rows[number]
+                    lines = np.arange(max(int(first * step) - 2, 0), min(int((last + 1) * step) + 1, shape[0]))
+                    fine = finer(points, step, lines)
+                    place = out[number][lines[0] : lines[-1] + 1]
+                    strongest(fine, normals(fine, sense), offsets, chunks.scale, layer, slots, data, place)
+
+            list(pool.map(draw, group))
+    return out
+
+
 def _fade(part, whole):
     """Weights of a block along one edge: where two of them overlap the one fades into the other."""
     weight, share = np.ones(part.stop - part.start, np.float32), np.linspace(0, 1, OVER, dtype=np.float32)
@@ -109,24 +195,24 @@ def _fade(part, whole):
     return weight
 
 
-def ahead(work, items):
+def ahead(work, items, most=AHEAD):
     """Every item and what `work` makes of it. The next ones are worked on while one is in use."""
-    with ThreadPoolExecutor(AHEAD) as pool:
+    with ThreadPoolExecutor(most) as pool:
         waiting = deque()
         for item in items:
             waiting.append((item, pool.submit(work, item)))
-            if len(waiting) > AHEAD:
+            if len(waiting) > most:
                 item, ready = waiting.popleft()
                 yield item, ready.result()
         for item, ready in waiting:
             yield item, ready.result()
 
 
-def smaller(scroll, folder, z_range=None, windings=None):
+def smaller(scroll, folder, z_range=None, windings=None, pixel=PIXEL):
     """How many times smaller a strip of these windings has to be than they are, to be no larger than STRIP."""
     surfaces = (between(place, z_range) for _, place in places(folder, windings))
     voxels = sum(points.shape[0] * points.shape[1] * step**2 for points, step in surfaces)
-    return max(int(np.ceil((voxels / STRIP) ** 0.5 * scroll.facts["voxel_size_um"] / PIXEL)), 1)
+    return max(int(np.ceil((voxels / STRIP) ** 0.5 * scroll.facts["voxel_size_um"] / pixel)), 1)
 
 
 def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
@@ -224,30 +310,33 @@ def seam(inner, before, outer, low, step, usual=None):
     return [gaussian_filter1d(line, STEADY, mode="nearest") for line in lines]
 
 
-def overview(scroll, folder, windings=None, join=False, files=None):
+def overview(scroll, folder, windings=None, join=False, files=None, ink_map=None, pixel=None):
     """The whole papyrus as it lay before it was rolled: all unrolled windings side by side, or joined to one
-    sheet. One pixel for every point of the surfaces, broken into lines that are read from the left to the right.
+    sheet, broken into lines that are read from the left to the right.
 
     files: more pictures to show like that, by name a function from the number of a winding to its file
+    ink_map: see `pictures`
+    pixel: um, by default one for every point of the surfaces
     """
-    chunks, sense, drawn, low = Chunks(view.scan(scroll, COARSER)), facts(folder)["spiral_outward_sense"], {}, {}
+    sense, low = facts(folder)["spiral_outward_sense"], {}
     for number, place in places(folder, windings):
         points, step = read_surface(place)
-        at = (points + 0.5) / 2**COARSER - 0.5
-        papyrus = sample(at, np.zeros_like(at), chunks, [0])[0].astype(np.float32)
-        others = {name: upright(opened(file(number), papyrus.shape), sense) for name, file in (files or {}).items()}
-        drawn[number], low[number] = dict(papyrus=papyrus, **others), lowest_row(points, step)
-    pixel = step * scroll.facts["voxel_size_um"]
+        low[number], step = lowest_row(points, step), step * scroll.facts["voxel_size_um"]
+    pixel, drawn = pixel or step, {}
+    for number, parts in pictures(scroll, folder, None, windings, None, ink_map, pixel):
+        others = {name: opened(file(number), parts["papyrus"].shape) for name, file in (files or {}).items()}
+        drawn[number] = parts | others
+    names = list(next(iter(drawn.values())))
     if join:
-        drawn = {n: {name: upright(part, sense) for name, part in parts.items()} for n, parts in drawn.items()}
         sheets = joined(scroll, folder, drawn, pixel=pixel)
     else:
-        sheets, begin = {}, min(low.values())
-        end = max(low[n] + len(parts["papyrus"]) for n, parts in drawn.items())
-        for name in ("papyrus", *(files or {})):
-            rows = {n: (low[n] - begin, end - low[n] - len(parts[name])) for n, parts in drawn.items()}
+        sheets, begin = {}, min(low[n] for n in drawn)
+        above = {n: round((low[n] - begin) * step / pixel) for n in drawn}
+        end = max(above[n] + len(parts["papyrus"]) for n, parts in drawn.items())
+        for name in names:
+            rows = {n: (above[n], end - above[n] - len(parts[name])) for n, parts in drawn.items()}
             pages = [
-                np.pad(parts[name], (rows[n], (0, GAP)), constant_values=BLANK.get(name, 1))
+                np.pad(upright(parts[name], sense), (rows[n], (0, GAP)), constant_values=BLANK.get(name, 1))
                 for n, parts in drawn.items()
             ]
             sheets[name] = upright(np.concatenate(pages, 1), sense)
@@ -308,10 +397,10 @@ def upright(picture, sense):
     return picture[::-1, ::-1] if sense == "CW" else picture[:, ::-1]
 
 
-def page(papyrus, ink):
-    """Both in one picture of half the size, the way a photograph would show them: dark ink on evenly lit papyrus."""
-    there = shrunk(papyrus > 0, 2).astype(np.float32)
-    papyrus, ink = shrunk(stretched(papyrus), 2) / np.maximum(there, 0.01), shrunk(ink, 2)
+def page(papyrus, ink, by=2):
+    """Both in one picture, `by` times smaller, the way a photograph would show them: dark ink on evenly lit papyrus."""
+    there = shrunk(papyrus > 0, by).astype(np.float32)
+    papyrus, ink = shrunk(stretched(papyrus), by) / np.maximum(there, 0.01), shrunk(ink, by)
     # how bright it is around every place
     light, share = (resized(gaussian_filter(p[::LIT, ::LIT], 8), there.shape) for p in (papyrus * there, there))
     papyrus = np.clip(MIDDLE + papyrus - light / np.maximum(share, 0.01), 0, 1)
