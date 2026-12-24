@@ -78,12 +78,14 @@ class Chunks:
         return out
 
 
-def finer(points, step, rows):
-    """A surface with one point per pixel, for these rows of pixels, smooth between the points given.
+def finer(points, step, rows, columns=None):
+    """A surface with one point per pixel, for these rows and columns of pixels, smooth between the points given.
 
     points: grid of points z y x, NaN where there are none, `step` pixels from one to the next
     """
-    for axis, at in enumerate((np.asarray(rows), np.arange(int((points.shape[1] - 1) * step) + 1))):
+    if columns is None:
+        columns = np.arange(int((points.shape[1] - 1) * step) + 1)
+    for axis, at in enumerate((np.asarray(rows), np.asarray(columns))):
         i = np.clip((at / step).astype(int), 0, points.shape[axis] - 2)
         t = (at / step - i).astype(np.float32).reshape((-1, 1, 1) if axis == 0 else (1, -1, 1))
         edge = np.full_like(np.take(points, [0], axis), np.nan)

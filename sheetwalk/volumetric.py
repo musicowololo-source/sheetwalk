@@ -20,10 +20,10 @@ class Reader:
 
     layers, patch, holes = 16, 384, True
 
-    def __init__(self, weights):
+    def __init__(self, weights, short=False):
         kept = {k.removeprefix("volumetric."): v.float() for k, v in weights.items() if k.startswith("volumetric.")}
-        # the weights of the convolutions in half the length, as they are multiplied
-        self.weights = {k: v.bfloat16() if v.ndim > 3 else v for k, v in kept.items()}
+        # short: the weights of the convolutions in half the length, as they are multiplied
+        self.weights = {k: v.bfloat16() if short and v.ndim > 3 else v for k, v in kept.items()}
 
     def conv(self, name, x, stride=1, pad=None):
         weight = self.weights[f"{name}.weight"]

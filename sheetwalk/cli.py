@@ -11,8 +11,6 @@ try:
 except ImportError:  # Windows has no such count of the memory
     resource = None
 
-import numpy as np
-
 from . import __version__, generate, inputs, numbering, patches, reading, umbilicus, volumes
 from . import unroll as surfaces
 from . import view as pictures
@@ -82,9 +80,14 @@ def read(args):
     counted(scroll, out)
     (out / "read").mkdir(exist_ok=True)
     if args.overview:
-        picture, pixel = reading.overview(scroll, out, args.windings, args.join)
-        reading.save(reading.stretched(picture.astype(np.float32)), out / "read" / "overview.png", pixel)
-        return log(f"{out / 'read' / 'overview.png'}, {pixel:.0f} um per pixel")
+        files = {"ink": lambda number: out / "read" / f"w{number:03d}_ink.png"} if args.ink else {}
+        sheets, pixel = reading.overview(scroll, out, args.windings, args.join, files)
+        for name, file in ("papyrus", "overview.png"), ("ink", "overview_ink.png"):
+            if name in sheets:
+                picture = reading.stretched(sheets[name]) if name == "papyrus" else sheets[name]
+                reading.save(picture, out / "read" / file, pixel)
+                log(f"{out / 'read' / file}, {pixel:.0f} um per pixel")
+        return
     detectors = {}
     if args.ink or args.control:
         from . import ink  # needs PyTorch, nothing else does
@@ -172,7 +175,8 @@ def main(argv=None):
     read_.add_argument(
         "--overview",
         action="store_true",
-        help="draw only one small picture: all windings side by side, with --join as one sheet",
+        help="draw only one small picture: all windings side by side, with --join as one sheet; "
+        "with --ink another one of the ink, from the pictures that `read --ink` made before",
     )
     read_.add_argument(
         "--join", action="store_true", help="draw them as one strip too: a line of text runs on from one to the next"

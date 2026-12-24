@@ -18,3 +18,27 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install '.[test]'
       - run: pytest -q
+
+  ink:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install '.[ink,test]'
+      - run: pytest -q tests/test_unroll.py -k "ink or contrast"
+      - name: How long does a square centimetre take here?
+        run: |
+          python - <<'END'
+          import time
+          import numpy as np
+          from sheetwalk import ink
+
+          layers = np.random.default_rng(0).integers(60, 200, (17, 1064, 1064), np.uint8)
+          network, start = ink.load("argus-v3"), time.time()
+          ink.read(network, layers)
+          numbers = "half the length" if ink.short() else "ordinary length"
+          print(f"::notice title=Ink::{time.time() - start:.0f} s for a square centimetre, with numbers of {numbers}")
+          END

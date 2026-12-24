@@ -4,7 +4,7 @@ Two detectors are known by name, others of the same two networks can be given as
 
   argus-v3   (https://huggingface.co/ruiconte/argus-v3, MIT) goes on from Reader V3 by Domenico Russo;
              the network is the one of the Vesuvius Challenge team's ink_9um models, written again
-             below. 7 seconds for a square centimetre on four processor cores
+             below. 10 seconds for a square centimetre on four processor cores
   reader-v5  (https://huggingface.co/domenicor046/reader-v5, CC BY-NC 4.0), also by Domenico Russo; of
              its parts the one that sees the layers as a volume, see volumetric.py. 16 seconds
 
@@ -14,6 +14,8 @@ them can run. Needs PyTorch: pip install "sheetwalk[ink]"
 
 import os
 import re
+import time
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +35,7 @@ PIXEL = 9.4  # um, what they were trained on
 WIDTHS = (32, 64, 128, 256, 320, 320)
 BLANK, FULL = 0.25, 0.75  # its answers for bare papyrus and for ink: the labels were smoothed
 FILLED = 0.3  # share of a patch that must be papyrus
+ORDER = torch.channels_last  # of the numbers of a flat image in memory: faster on a processor
 
 
 def _act(x):
@@ -43,7 +46,7 @@ class Conv(nn.Module):
     def __init__(self, a, b, kernel=3, stride=1, bias=True):
         super().__init__()
         self.conv = nn.Conv2d(a, b, kernel, stride, kernel // 2, bias=bias)
-        self.norm = nn.InstanceNorm2d(b, affine=True)
+        self.norm = nn.GroupNorm(b, b)  # every channel by itself
 
     def forward(self, x):
         return self.norm(self.conv(x))
@@ -70,8 +73,8 @@ class Network(nn.Module):
     def __init__(self, blocks, stem=16):
         super().__init__()
         self.features = nn.ModuleList(
-            [nn.Conv3d(1, stem, 3, padding=1, bias=False), nn.InstanceNorm3d(stem, affine=True), nn.Identity()]
-            + [nn.Conv3d(stem, stem, 3, padding=1, bias=False), nn.InstanceNorm3d(stem, affine=True)]
+            [nn.Conv3d(1, stem, 3, padding=1, bias=False), nn.GroupNorm(stem, stem), nn.Identity()]
+            + [nn.Conv3d(stem, stem, 3, padding=1, bias=False), nn.GroupNorm(stem, stem)]
         )
         self.attention = nn.Conv3d(stem, 1, 1)
         self.stem = Conv(2 * stem, WIDTHS[0])
@@ -84,12 +87,22 @@ class Network(nn.Module):
         self.up = nn.ModuleList([nn.ConvTranspose2d(a, b, 2, 2) for a, b in pairs])
         self.join = nn.ModuleList([Conv(2 * b, b) for _, b in pairs])
         self.head = nn.Conv2d(WIDTHS[0], 1, 1)
+        for part in self.modules():
+            if isinstance(part, (nn.Conv2d, nn.ConvTranspose2d)):
+                part.to(memory_format=ORDER)
+            elif isinstance(part, nn.Conv3d):
+                part.to(memory_format=torch.channels_last_3d)
 
     def forward(self, x):
         for conv, norm in (self.features[:2], self.features[3:]):
             x = _act(norm(conv(x)))
         share = torch.softmax(self.attention(x).float(), 2)
-        x, kept = _act(self.stem(torch.cat([(x * share).sum(2), x.amax(2)], 1))), []
+        # sum and maximum over the layers, one after the other: that is twice as fast as all at once
+        total, most = x[:, :, 0] * share[:, :, 0], x[:, :, 0]
+        for layer in range(1, x.shape[2]):
+            total = total + x[:, :, layer] * share[:, :, layer]
+            most = torch.maximum(most, x[:, :, layer])
+        x, kept = _act(self.stem(torch.cat([total, most], 1).contiguous(memory_format=ORDER))), []
         for stage in self.down:
             for block in stage:
                 x = block(x)
@@ -133,7 +146,7 @@ def load(source="argus-v3"):
     """The network with its published weights."""
     stored = torch.load(fetch(source), map_location="cpu", weights_only=True)
     if "state_dict" in stored:
-        return volumetric.Reader(stored["state_dict"])
+        return volumetric.Reader(stored["state_dict"], short())
     found = {}
     for name, value in stored["model"].items():
         if "all_modules" in name or "seg_layers" in name:
@@ -147,21 +160,52 @@ def load(source="argus-v3"):
     return network.eval()
 
 
+@cache
+def short():
+    """Whether this processor is quicker with numbers of half the length (bfloat16).
+
+    Then a network runs twice as fast with them. An older processor has to imitate them, and takes
+    up to ninety times as long as with ordinary numbers.
+    """
+    quickest = []
+    for kind in (torch.float32, torch.bfloat16):
+        x, weight, times = torch.ones(1, 64, 64, 64, dtype=kind), torch.ones(64, 64, 3, 3, dtype=kind), []
+        for _ in range(5):
+            start = time.perf_counter()
+            F.conv2d(x, weight)
+            times.append(time.perf_counter() - start)
+        quickest.append(min(times))
+    return quickest[1] < quickest[0]
+
+
 def contrast(block, holes=False):
     """A block of the scan by its own median and spread, without its darkest and brightest hundredth.
 
     holes: places without a scan, which are 0, stay 0 and have no say in the rest
     """
-    empty = block <= 0 if holes else None
-    known = block[~empty] if holes and not empty.all() else block
-    low, high = np.percentile(known, (1, 99))
-    known, block = (np.clip(a.astype(np.float32), np.float32(low), np.float32(high)) for a in (known, block))
-    middle = np.median(known)
-    spread = 1.4826 * np.median(np.abs(known - middle))
-    block = (block - middle) / np.float32(spread if spread > 1e-6 else max(known.std(), 1e-6))
+    count = np.bincount(block.ravel(), minlength=256)
+    if holes and count[1:].any():
+        count[0] = 0
+    grey = np.arange(256, dtype=np.float32)
+    grey = np.clip(grey, *(np.float32(_quantile(grey, count, share)) for share in (0.01, 0.99)))
+    middle = _quantile(grey, count, 0.5)
+    away = np.abs(grey - middle)
+    order = np.argsort(away, kind="stable")
+    spread = 1.4826 * _quantile(away[order], count[order], 0.5)
+    if spread <= 1e-6:
+        spread = max(np.sqrt(np.cov(grey, fweights=count, ddof=0)), 1e-6)
+    grey = (grey - middle) / np.float32(spread)
     if holes:
-        block[empty] = 0
-    return block
+        grey[0] = 0
+    return grey.astype(np.float32)[block]
+
+
+def _quantile(values, count, share):
+    """The quantile of numbers of which each of these rising values comes so many times."""
+    below = np.cumsum(count)
+    place = share * (below[-1] - 1)
+    first, second = (values[np.searchsorted(below, min(int(place) + k, below[-1] - 1), "right")] for k in (0, 1))
+    return first + (second - first) * (place - int(place))
 
 
 def read(network, layers, stride=None, batch=4):
@@ -183,7 +227,7 @@ def read(network, layers, stride=None, batch=4):
     corners = [c for c in corners if (cut(*c)[len(layers) // 2] > 0).mean() > FILLED]
     window = np.maximum(np.outer(np.hanning(patch), np.hanning(patch)), 0.02).astype(np.float32)
     total, weight = np.zeros((2,) + layers.shape[1:], np.float32)
-    with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16):
+    with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16, enabled=short()):
         for k in range(0, len(corners), batch):
             blocks = [contrast(cut(*c), network.holes)[: network.layers] for c in corners[k : k + batch]]
             blocks = np.stack(blocks)[:, None]

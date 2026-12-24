@@ -1,9 +1,12 @@
 """From a counted scroll to unrolled windings and pictures of them."""
 
 import json
+import shutil
+from itertools import product
 
 import numpy as np
 import pytest
+import tifffile
 from PIL import Image
 
 from sheetwalk import cli, contour, field, flatten, layers, patches, reading, unroll, volumes
@@ -165,7 +168,8 @@ def test_the_overview_begins_with_the_outermost_winding(unrolled, monkeypatch):
     monkeypatch.setattr(reading, "COARSER", 0)  # the scan of the test has one resolution only
     monkeypatch.setattr(reading, "SHAPE", 1e9)  # all in one line
     wide = {n: points.shape[1] + reading.GAP for n, points in surfaces(out).items()}
-    picture, pixel = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out)
+    sheets, pixel = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out)
+    picture = sheets["papyrus"]
     assert picture.shape[1] == sum(wide.values()) and pixel == pytest.approx(9.4 * 18)
     row, column = (index.mean() for index in np.nonzero(picture > 180))
     before = sum(w for n, w in wide.items() if n > scroll.mark["winding"])
@@ -173,7 +177,7 @@ def test_the_overview_begins_with_the_outermost_winding(unrolled, monkeypatch):
     assert column == pytest.approx(before + along * wide[scroll.mark["winding"]], abs=2)
     assert (row > len(picture) / 2) == (scroll.sense == "CW")
     monkeypatch.setattr(reading, "SHAPE", 1.5)
-    lines = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out)[0]
+    lines = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out)[0]["papyrus"]
     count, wide = len(lines) // (len(picture) + reading.GAP), lines.shape[1]
     assert count > 1 and 0 <= count * wide - picture.shape[1] < count
     assert 1 < wide / len(lines) < 2.25
@@ -186,11 +190,25 @@ def test_the_overview_can_be_one_sheet(unrolled, monkeypatch):
     scroll, out = unrolled
     monkeypatch.setattr(reading, "COARSER", 0)
     monkeypatch.setattr(reading, "SHAPE", 1e9)
-    sheet = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out, join=True)[0]
+    sheet = reading.overview(cli.open_scroll(str(scroll.folder / "paper.json")), out, join=True)[0]["papyrus"]
     turns = np.array([min(surfaces(out)), max(surfaces(out)) + 1 + contour.OVERLAP, scroll.mark["winding"] + 0.15])
     begin, end, marked = np.pi * scroll.spacing * turns**2 / STEP
     assert sheet.shape[1] == pytest.approx(end - begin, rel=0.03)
     assert np.nonzero(sheet > 180)[1].mean() == pytest.approx(end - marked, rel=0.03)
+
+
+@pytest.mark.parametrize("join", [False, True])
+def test_the_overview_shows_the_ink_where_the_papyrus_is(unrolled, monkeypatch, tmp_path, join):
+    scroll, out = unrolled
+    monkeypatch.setattr(reading, "COARSER", 0)
+    paper, number = cli.open_scroll(str(scroll.folder / "paper.json")), scroll.mark["winding"]
+    drawn = dict(reading.pictures(paper, out, windings=(number, number)))[number]["papyrus"]
+    reading.save(drawn < 180, tmp_path / f"w{number}.png")  # the bright mark for ink
+    files = {"ink": lambda number: tmp_path / f"w{number}.png"}
+    sheets = reading.overview(paper, out, (number - 1, number + 1), join, files)[0]
+    ink, mark = sheets["ink"] < 0.5, sheets["papyrus"] > 180
+    assert ink.shape == mark.shape and ink.sum() == pytest.approx(mark.sum(), abs=4)
+    assert np.abs(np.argwhere(ink).mean(0) - np.argwhere(mark).mean(0)).max() < 1
 
 
 def test_sure_pieces_know_their_winding(unrolled):
@@ -223,20 +241,40 @@ def test_pieces_are_cut_where_the_grid_is_not_sure():
     assert (right[2] == sure[3:, 31:]).all()
 
 
-def test_strips_of_a_picture_fit_together(unrolled):
+def test_blocks_of_a_picture_fit_together(unrolled):
     scroll, out = unrolled
     paper = cli.open_scroll(str(scroll.folder / "paper.json"))
     detectors = dict(mean=lambda stack: stack.mean(0) / 255)
-    whole = next(reading.pictures(paper, out, windings=(6, 6), detectors=detectors))
+    whole = dict(reading.pictures(paper, out, windings=(5, 7), detectors=detectors))
+    for together in (reading.TOGETHER, 1):  # all windings at the same time, or one after the other
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(reading, "TOGETHER", together)
+            patch.setattr(reading, "SIDE", 100)
+            patch.setattr(reading, "OVER", 30)
+            blocks = dict(reading.pictures(paper, out, windings=(5, 7), detectors=detectors))
+        assert list(whole) == list(blocks) == [5, 6, 7]
+        for number, name in product(whole, ("papyrus", "mean")):
+            a, b = whole[number][name], blocks[number][name]
+            assert a.shape == b.shape
+            assert np.percentile(np.abs(a - b), 99) < 0.02 * a.max()
+
+
+def test_a_picture_is_blank_where_there_is_no_surface(unrolled, tmp_path):
+    scroll, out = unrolled
+    paper = cli.open_scroll(str(scroll.folder / "paper.json"))
+    copy = shutil.copytree(out, tmp_path / "torn", ignore=lambda *_: ["read"])
+    file = copy / "windings" / "w006" / "z.tif"
+    height = tifffile.imread(file)
+    height[:, height.shape[1] // 3 :] = -1  # as if all but a third were torn off
+    tifffile.imwrite(file, height)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(reading, "ROWS", 100)
+        patch.setattr(reading, "SIDE", 100)
         patch.setattr(reading, "OVER", 30)
-        strips = next(reading.pictures(paper, out, windings=(6, 6), detectors=detectors))
-    assert whole[0] == strips[0] == 6 and list(whole[1]) == ["papyrus", "mean"]
-    for name, a in whole[1].items():
-        b = strips[1][name]
-        assert a.shape == b.shape
-        assert np.percentile(np.abs(a - b), 99) < 0.02 * a.max()
+        drawn = next(reading.pictures(paper, copy, windings=(6, 6), detectors=dict(ink=lambda stack: stack[0] * 0)))[1]
+    ink, papyrus = (
+        reading.upright(drawn[name], scroll.sense)[:, drawn[name].shape[1] // 3 + 110 :] for name in ("ink", "papyrus")
+    )
+    assert (ink == 1).all() and (papyrus == 0).all()
 
 
 def plane(value, size=80, h=8.0):

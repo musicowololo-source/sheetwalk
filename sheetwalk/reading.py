@@ -6,7 +6,9 @@ sense of the spiral tells which end of the scroll is its top.
 """
 
 import re
-from collections import namedtuple
+from collections import deque, namedtuple
+from concurrent.futures import ThreadPoolExecutor
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -19,9 +21,12 @@ from .inputs import facts, read_surface
 from .layers import Chunks, finer, sample
 from .unroll import FOLDER, normals
 
+Image.MAX_IMAGE_PIXELS = None  # they are large, and our own
 PIXEL = 9.4  # um; the public ink detectors for whole scrolls are made for this
 LAYERS = 17
-ROWS, OVER = 1024, 128  # pixels: height of the strips that are worked on, and what two of them share
+SIDE, OVER = 640, 128  # pixels: edge of the blocks that are worked on, and what two of them share
+TOGETHER, ROWS, AHEAD = 1e9, 4, 2  # pixels of the windings drawn at the same time; rows of blocks; blocks fetched ahead
+BLANK = {"papyrus": 0}  # where there is nothing; the others are white there
 COARSER, GAP, SHAPE = 3, 8, 1.5  # overview: halvings of the scan, pixels between windings, width over height
 Strip = namedtuple("Strip", "number points low at start end")  # a winding, and where and how far its ends are moved
 SEAM = 0.1  # the last columns of a winding that lie on the next one as well are among this share of them
@@ -36,22 +41,81 @@ def pictures(scroll, folder, z_range=None, windings=None, detectors=None):
     "papyrus" is the brightness of the scan on the surface. The others are made by detectors: by
     name, functions from a stack of layers, the outermost first, to a picture from 0 to 1.
     """
-    detectors = dict(papyrus=lambda layers: layers[LAYERS // 2].astype(np.float32), **(detectors or {}))
     chunks, pixel = Chunks(view.scan(scroll)), PIXEL / scroll.facts["voxel_size_um"]
-    sense = facts(folder)["spiral_outward_sense"]
-    offsets = np.arange(LAYERS // 2, -LAYERS // 2, -1) * pixel
+    group, size = [], 0
     for number, place in places(folder, windings):
         points, step = between(place, z_range)
         if min(points.shape[:2]) < 3:
             continue
-        height = int((len(points) - 1) * step / pixel) + 1
-        strips = {name: [] for name in detectors}
-        for top in range(0, max(height - OVER, 1), ROWS - OVER):
-            fine = finer(points, step / pixel, np.arange(top, min(top + ROWS, height)))
-            layers = sample(fine, normals(fine, sense), chunks, offsets)
-            for name, detector in detectors.items():
-                _append(strips[name], detector(layers))
-        yield number, {name: upright(np.concatenate(parts), sense) for name, parts in strips.items()}
+        shape = tuple(int((n - 1) * step / pixel) + 1 for n in points.shape[:2])
+        size += np.prod(shape)
+        if group and size > TOGETHER:
+            yield from _together(group, chunks, pixel, scroll.axis, facts(folder)["spiral_outward_sense"], detectors)
+            group, size = [], np.prod(shape)
+        group.append((number, points, step / pixel, shape))
+    yield from _together(group, chunks, pixel, scroll.axis, facts(folder)["spiral_outward_sense"], detectors)
+
+
+def _together(group, chunks, pixel, axis, sense, detectors):
+    """Pictures of windings that lie side by side in the scroll, so that each part of the scan is fetched once.
+
+    group: for every winding its number, points, pixels from one point to the next, and height and width in pixels
+    """
+    offsets = np.arange(LAYERS // 2, -LAYERS // 2, -1) * pixel if detectors else np.zeros(1)
+    detectors = dict(papyrus=lambda layers: layers[len(layers) // 2].astype(np.float32), **(detectors or {}))
+    blank = {name: BLANK.get(name, 1) for name in detectors}
+    pages = {
+        number: {name: np.full(shape, value, np.float16) for name, value in blank.items()}
+        for number, _, _, shape in group
+    }
+    blocks, wide = [], max(shape[1] for *_, shape in group) / SIDE
+    for number, points, step, shape in group:
+        for top, left in product(*(range(0, max(n - OVER, 1), SIDE - OVER) for n in shape)):
+            at = tuple(slice(a, min(a + SIDE, n)) for a, n in zip((top, left), shape))
+            part = points[tuple(slice(int(s.start / step), int(s.stop / step) + 1) for s in at)]
+            part = part[np.isfinite(part[..., 0])]
+            if len(part):
+                z, y, x = part.mean(0)
+                y, x = (y, x) - axis(z)
+                # a few rows of blocks at a time, and in them what lies in one direction from the axis
+                place = z // (ROWS * SIDE * pixel), int(wide * np.arctan2(y, x) / (2 * np.pi)), z // (SIDE * pixel)
+                blocks.append((*place, number, at, points, step))
+    blocks.sort(key=lambda block: block[:4])
+
+    def layers(block):
+        *_, at, points, step = block
+        fine = finer(points, step, *(np.arange(s.start, s.stop) for s in at))
+        return sample(fine, normals(fine, sense), chunks, offsets)
+
+    for (*_, number, at, _, _), stack in ahead(layers, blocks):
+        rows, columns = (_fade(s, n) for s, n in zip(at, pages[number]["papyrus"].shape))
+        for name, detector in detectors.items():
+            pages[number][name][at] += (detector(stack) - blank[name]) * rows[:, None] * columns
+    for number, drawn in pages.items():
+        yield number, {name: upright(page.astype(np.float32), sense) for name, page in drawn.items()}
+
+
+def _fade(part, whole):
+    """Weights of a block along one edge: where two of them overlap the one fades into the other."""
+    weight, share = np.ones(part.stop - part.start, np.float32), np.linspace(0, 1, OVER, dtype=np.float32)
+    if part.start > 0:
+        weight[:OVER] = share
+    if part.stop < whole:
+        weight[-OVER:] = 1 - share
+    return weight
+
+
+def ahead(work, items):
+    """Every item and what `work` makes of it. The next ones are worked on while one is in use."""
+    with ThreadPoolExecutor(AHEAD) as pool:
+        waiting = deque()
+        for item in items:
+            waiting.append((item, pool.submit(work, item)))
+            if len(waiting) > AHEAD:
+                item, ready = waiting.popleft()
+                yield item, ready.result()
+        for item, ready in waiting:
+            yield item, ready.result()
 
 
 def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
@@ -106,9 +170,8 @@ def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
             total[top + i, to] += np.interp(middle, place, weight)
             for strip, picture in zip(strips, raw):
                 strip[top + i, to] += np.interp(middle, place, weight * picture[i])
-    blank = {"papyrus": 0}
     return {
-        name: upright(np.where(total > 0, strip / np.maximum(total, 1e-9), blank.get(name, 1)), sense)
+        name: upright(np.where(total > 0, strip / np.maximum(total, 1e-9), BLANK.get(name, 1)), sense)
         for name, strip in zip(names, strips)
     }
 
@@ -150,27 +213,52 @@ def seam(inner, before, outer, low, step, usual=None):
     return [gaussian_filter1d(line, STEADY, mode="nearest") for line in lines]
 
 
-def overview(scroll, folder, windings=None, join=False):
+def overview(scroll, folder, windings=None, join=False, files=None):
     """The whole papyrus as it lay before it was rolled: all unrolled windings side by side, or joined to one
-    sheet. One pixel for every point of the surfaces, broken into lines that are read from the left to the right."""
-    chunks, sense, drawn = Chunks(view.scan(scroll, COARSER)), facts(folder)["spiral_outward_sense"], {}
+    sheet. One pixel for every point of the surfaces, broken into lines that are read from the left to the right.
+
+    files: more pictures to show like that, by name a function from the number of a winding to its file
+    """
+    chunks, sense, drawn, low = Chunks(view.scan(scroll, COARSER)), facts(folder)["spiral_outward_sense"], {}, {}
     for number, place in places(folder, windings):
         points, step = read_surface(place)
         at = (points + 0.5) / 2**COARSER - 0.5
-        drawn[number] = lowest_row(points, step), sample(at, np.zeros_like(at), chunks, [0])[0]
+        papyrus = sample(at, np.zeros_like(at), chunks, [0])[0].astype(np.float32)
+        others = {name: upright(opened(file(number), papyrus.shape), sense) for name, file in (files or {}).items()}
+        drawn[number], low[number] = dict(papyrus=papyrus, **others), lowest_row(points, step)
     pixel = step * scroll.facts["voxel_size_um"]
     if join:
-        drawn = {number: dict(papyrus=upright(part, sense)) for number, (_, part) in drawn.items()}
-        sheet = joined(scroll, folder, drawn, pixel=pixel)["papyrus"]
+        drawn = {n: {name: upright(part, sense) for name, part in parts.items()} for n, parts in drawn.items()}
+        sheets = joined(scroll, folder, drawn, pixel=pixel)
     else:
-        low, high = min(first for first, _ in drawn.values()), max(first + len(part) for first, part in drawn.values())
-        pages = [np.pad(part, ((first - low, high - first - len(part)), (0, GAP))) for first, part in drawn.values()]
-        sheet = upright(np.concatenate(pages, 1), sense)
+        sheets, begin = {}, min(low.values())
+        end = max(low[n] + len(parts["papyrus"]) for n, parts in drawn.items())
+        for name in ("papyrus", *(files or {})):
+            rows = {n: (low[n] - begin, end - low[n] - len(parts[name])) for n, parts in drawn.items()}
+            pages = [
+                np.pad(parts[name], (rows[n], (0, GAP)), constant_values=BLANK.get(name, 1))
+                for n, parts in drawn.items()
+            ]
+            sheets[name] = upright(np.concatenate(pages, 1), sense)
+    return {name: folded(sheet, BLANK.get(name, 1)) for name, sheet in sheets.items()}, pixel
+
+
+def folded(sheet, blank):
+    """A long sheet broken into lines, about as wide as high."""
     height, width = sheet.shape
-    if (lines := round((width / (height + GAP) / SHAPE) ** 0.5)) > 1:
-        sheet = np.pad(sheet, ((0, GAP), (0, -width % lines)))
-        sheet = np.concatenate(np.split(sheet, lines, 1))
-    return sheet, pixel
+    lines = max(round((width / (height + GAP) / SHAPE) ** 0.5), 1)
+    if lines == 1:
+        return sheet
+    sheet = np.pad(sheet, ((0, GAP), (0, -width % lines)), constant_values=blank)
+    return np.concatenate(np.split(sheet, lines, 1))
+
+
+def opened(file, shape):
+    """A picture that was saved before, made as small as this. White if there is none."""
+    if not Path(file).exists():
+        return np.ones(shape, np.float32)
+    with Image.open(file) as picture:
+        return np.asarray(picture.resize(shape[::-1], Image.Resampling.BOX), np.float32) / 255
 
 
 def between(place, z_range):
@@ -191,15 +279,6 @@ def places(folder, windings=None):
     """Numbers and folders of the unrolled windings, all or from the first to the last one given."""
     found = [(int(re.sub(r"\D", "", place.name)), place) for place in (Path(folder) / FOLDER).glob("w[0-9]*")]
     return sorted((n, place) for n, place in found if not windings or windings[0] <= n <= windings[1])
-
-
-def _append(strips, strip):
-    """The next strip of a picture: where two of them overlap the one fades into the other."""
-    if strips:
-        share = np.linspace(0, 1, OVER, dtype=np.float32)[:, None]
-        strip[:OVER] = (1 - share) * strips[-1][-OVER:] + share * strip[:OVER]
-        strips[-1] = strips[-1][:-OVER]
-    strips.append(strip)
 
 
 def upright(picture, sense):
