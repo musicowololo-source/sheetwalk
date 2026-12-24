@@ -131,6 +131,8 @@ class Unrolled:
             if len(points):
                 # a winding goes on for a little after it has come around, there it is the next one
                 parts.append((points, across, number + turns - np.round(np.median(turns) - 0.5), sure[good]))
+        if not parts:  # between two heights with windings there may be some without: a point far from everything
+            parts = [(np.full((1, 3), -1e6), np.ones((1, 3)), np.zeros(1), np.zeros(1))]
         *found, sure = (np.concatenate(p) for p in zip(*parts))
         return Surfaces(*found, self.axis, self.sense, sure)
 

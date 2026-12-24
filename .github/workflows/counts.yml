@@ -1,0 +1,39 @@
+name: Look at counts
+
+# Started by hand, this tells whether the numbers stay the same along the scrolls that an earlier run of
+# "Unroll whole scrolls" has counted.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of that run
+        required: true
+      scrolls:
+        description: Names of its scrolls, as a JSON list
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  heights:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        scroll: ${{ fromJSON(inputs.scrolls) }}
+    env:
+      NAME: ${{ matrix.scroll }}
+      RUN: ${{ inputs.run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - run: gh run download "$RUN" -n "$NAME-count" && tar -xJf "$NAME-count.tar.xz"
+      - run: |
+          python bench/heights.py "$NAME" | tee heights.txt
+          python -c "t = open('heights.txt').read(); print('::notice title=$NAME::' + t.replace('%', '%25').replace('\n', '%0A'))"
