@@ -60,7 +60,7 @@ windings:
 | folder `p4` | |
 |---|---|
 | `windings/w001` ... | every winding as a tifxyz surface, one point every 18 voxels. Rows run along the scroll, columns along the papyrus, lengths are kept: it opens in VC3D and renders with `vc_render_tifxyz`. `confidence.tif` tells at every point how sure its number is, in percent |
-| `read/` | the papyrus and its ink in the direction of reading, 9.4 um per pixel. With `--join` consecutive windings as one strip, with `--overview` the whole papyrus in one small picture, with both as one sheet |
+| `read/` | the papyrus and its ink in the direction of reading, 9.4 um per pixel, and as `page` the one on the other. With `--join` consecutive windings also as one strip, made smaller where it would get too large. With `--overview` the whole papyrus in one small picture, with `--overview --join` as one sheet; adding `--ink` gives another one of all ink that was read before |
 | `patches/`, `abs_winding.json` | the sure parts of all windings, cut into patches for the spiral fit, and points on them with the number of their winding |
 | `winding_inference/` | the counted rays, in the format of villa's exporter: what the spiral fit asks for in its default mode, and what exists for PHerc. Paris 4 only. Three more arrays give the winding of every crossing, how firm it is, and where four recounts put it |
 | `relative_windings.json` | rows of points across the scroll with the number of each sheet, for VC3D and the fit. Only sheets that all five counts number alike are in one row |
@@ -259,12 +259,17 @@ A scroll that is not in the list can be described in a JSON file with the fields
 [scrolls.json](sheetwalk/scrolls.json): all it takes is a surface prediction, a Lasagna volume in
 the same frame, and the scan for the pictures.
 
-`read --ink` uses [Argus V3](https://huggingface.co/ruiconte/argus-v3). `--detector reader-v5` takes
-the 3D part of [Reader V5](https://huggingface.co/domenicor046/reader-v5) instead, which is twice as
-slow and made for scrolls no detector has been trained on. Any other weights of the same two
-networks, such as the team's `ink_9um` models or Reader V4, can be given as a file or an address.
-`--control` reads every winding a second time with its layers in reverse order: what still shows
-then is no ink.
+`read --ink` uses [Argus V3](https://huggingface.co/ruiconte/argus-v3). It reads a square centimetre
+in 10 seconds on four processor cores that know bfloat16 (AVX-512 or AMX), and in 38 seconds on the
+older ones that GitHub lends out. `--stride 192` saves up to half of that and shows nearly the same.
+Neighbouring windings share most of what has to be fetched from the scan, so give `read` many of
+them at once: one whole winding of PHerc. Paris 4 needs about 30 GB, four of them together 42 GB.
+
+`--detector reader-v5` takes the 3D part of [Reader
+V5](https://huggingface.co/domenicor046/reader-v5) instead, which is four times as slow and made for
+scrolls no detector has been trained on. Any other weights of the same two networks, such as the
+team's `ink_9um` models or Reader V4, can be given as a file or an address. `--control` reads every
+winding a second time with its layers in reverse order: what still shows then is no ink.
 
 ## Earlier work
 

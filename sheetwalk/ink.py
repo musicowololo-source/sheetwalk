@@ -6,7 +6,7 @@ Two detectors are known by name, others of the same two networks can be given as
              the network is the one of the Vesuvius Challenge team's ink_9um models, written again
              below. 10 seconds for a square centimetre on four processor cores
   reader-v5  (https://huggingface.co/domenicor046/reader-v5, CC BY-NC 4.0), also by Domenico Russo; of
-             its parts the one that sees the layers as a volume, see volumetric.py. 16 seconds
+             its parts the one that sees the layers as a volume, see volumetric.py. 40 seconds
 
 Nothing of the training code is needed, and the files of weights are read as plain data: nothing in
 them can run. Needs PyTorch: pip install "sheetwalk[ink]"

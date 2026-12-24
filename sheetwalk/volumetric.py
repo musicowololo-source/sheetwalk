@@ -5,8 +5,8 @@ The weights are by Domenico Russo (https://huggingface.co/domenicor046/reader-v5
 around a sheet as a volume and not as a pile of pictures. It is written again here as plain
 functions over the published weights, which are read as data: nothing in the file can run.
 
-It is slower than the flat detectors, 16 seconds for a square centimetre on four processor cores,
-and shows more on papyrus that no detector was trained on.
+It takes four times as long as the flat detectors, 40 seconds for a square centimetre on four
+processor cores, and shows more on papyrus that no detector was trained on.
 """
 
 import torch

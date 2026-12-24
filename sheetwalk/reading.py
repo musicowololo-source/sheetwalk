@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 from . import view
 from .contour import OVERLAP
@@ -26,7 +26,10 @@ PIXEL = 9.4  # um; the public ink detectors for whole scrolls are made for this
 LAYERS = 17
 SIDE, OVER = 640, 128  # pixels: edge of the blocks that are worked on, and what two of them share
 TOGETHER, ROWS, AHEAD = 1e9, 4, 2  # pixels of the windings drawn at the same time; rows of blocks; blocks fetched ahead
+STRIP = 1.5e8  # pixels of a strip of several windings; a larger one is made smaller
 BLANK = {"papyrus": 0}  # where there is nothing; the others are white there
+PAGE = (244, 226, 190), (150, 118, 78), (28, 22, 18)  # colours of bright and dark papyrus, and of ink
+LIT, MIDDLE, FAINT, FULL, DARKEST = 16, 0.62, 0.85, 0.15, 0.88  # its light: coarseness, mean; ink: from and to, cover
 COARSER, GAP, SHAPE = 3, 8, 1.5  # overview: halvings of the scan, pixels between windings, width over height
 Strip = namedtuple("Strip", "number points low at start end")  # a winding, and where and how far its ends are moved
 SEAM = 0.1  # the last columns of a winding that lie on the next one as well are among this share of them
@@ -116,6 +119,13 @@ def ahead(work, items):
                 yield item, ready.result()
         for item, ready in waiting:
             yield item, ready.result()
+
+
+def smaller(scroll, folder, z_range=None, windings=None):
+    """How many times smaller a strip of these windings has to be than they are, to be no larger than STRIP."""
+    surfaces = (between(place, z_range) for _, place in places(folder, windings))
+    voxels = sum(points.shape[0] * points.shape[1] * step**2 for points, step in surfaces)
+    return max(int(np.ceil((voxels / STRIP) ** 0.5 * scroll.facts["voxel_size_um"] / PIXEL)), 1)
 
 
 def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
@@ -286,10 +296,37 @@ def upright(picture, sense):
     return picture[::-1, ::-1] if sense == "CW" else picture[:, ::-1]
 
 
+def page(papyrus, ink):
+    """Both in one picture of half the size, the way a photograph would show them: dark ink on evenly lit papyrus."""
+    there = shrunk(papyrus > 0, 2).astype(np.float32)
+    papyrus, ink = shrunk(stretched(papyrus), 2) / np.maximum(there, 0.01), shrunk(ink, 2)
+    # how bright it is around every place
+    light, share = (resized(gaussian_filter(p[::LIT, ::LIT], 8), there.shape) for p in (papyrus * there, there))
+    papyrus = np.clip(MIDDLE + papyrus - light / np.maximum(share, 0.01), 0, 1)
+    ink = DARKEST * np.clip((FAINT - ink) / (FAINT - FULL), 0, 1)
+    drawn = np.full((*there.shape, 3), 255, np.uint8)
+    for k, (bright, dark, black) in enumerate(zip(*PAGE)):
+        colour = dark + (bright - dark) * papyrus
+        drawn[..., k][there > 0.5] = (colour + (black - colour) * ink)[there > 0.5]
+    return drawn
+
+
+def shrunk(picture, by):
+    """The mean of every square of so many pixels. What is left over at the end is cut off."""
+    height, width = (n // by for n in picture.shape)
+    return picture[: height * by, : width * by].reshape(height, by, width, by).mean((1, 3))
+
+
+def resized(picture, shape):
+    return np.asarray(Image.fromarray(picture).resize(shape[::-1], Image.Resampling.BILINEAR))
+
+
 def save(picture, file, pixel=PIXEL):
-    """A picture with values from 0 to 1, with its true size."""
+    """A picture with values from 0 to 1, or one in colours, with its true size."""
     dots = 25400 / pixel
-    Image.fromarray((np.clip(picture, 0, 1) * 255).astype(np.uint8)).save(file, dpi=(dots, dots))
+    if picture.ndim == 2:
+        picture = (np.clip(picture, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(picture).save(file, dpi=(dots, dots), quality=88)
 
 
 def stretched(papyrus):

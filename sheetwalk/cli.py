@@ -15,6 +15,8 @@ from . import __version__, generate, inputs, numbering, patches, reading, umbili
 from . import unroll as surfaces
 from . import view as pictures
 
+LONGEST = 65500  # pixels: no JPEG can be longer
+
 
 def open_scroll(name):
     """A scroll of the catalog, or one described by a JSON file with the same fields."""
@@ -96,23 +98,27 @@ def read(args):
         detectors["ink"] = lambda layers: 1 - ink.read(network, layers, args.stride)
         if args.control:
             detectors["control"] = lambda layers: detectors["ink"](layers[::-1])
-    kept = {}
+    kept, by = {}, reading.smaller(scroll, out, args.z, args.windings) if args.join else 1
     for number, drawn in reading.pictures(scroll, out, args.z, args.windings, detectors):
         if args.join:
-            kept[number] = drawn
+            kept[number] = {name: reading.shrunk(picture, by) for name, picture in drawn.items()}
         save(drawn, f"winding {number}", out / "read" / f"w{number:03d}", log)
     if len(kept) > 1:
-        strip = reading.joined(scroll, out, kept, args.z)
-        save(strip, "all as one strip", out / "read" / f"w{min(kept):03d}-w{max(kept):03d}", log)
+        strip = reading.joined(scroll, out, kept, args.z, reading.PIXEL * by)
+        name = f"w{min(kept):03d}-w{max(kept):03d}"
+        save(strip, "all as one strip", out / "read" / name, log, reading.PIXEL * by)
 
 
-def save(drawn, title, file, log):
+def save(drawn, title, file, log, pixel=reading.PIXEL):
     for name, picture in drawn.items():
         if name == "papyrus":
             picture = reading.stretched(picture)
-        reading.save(picture, f"{file}_{name}.png")
+        reading.save(picture, f"{file}_{name}.png", pixel)
+    if "ink" in drawn:
+        page = reading.page(drawn["papyrus"], drawn["ink"])
+        reading.save(page, f"{file}_page.{'jpg' if max(page.shape) < LONGEST else 'png'}", 2 * pixel)
     height, width = drawn["papyrus"].shape
-    log(f"{title}: {width} x {height} pixels of {reading.PIXEL} um")
+    log(f"{title}: {width} x {height} pixels of {pixel:.1f} um")
 
 
 def cut(args):

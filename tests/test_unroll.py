@@ -120,7 +120,7 @@ def test_papyrus_is_seen_the_way_it_is_read(unrolled):
     assert row / picture.shape[0] == pytest.approx(1 - across if scroll.sense == "CW" else across, abs=0.04)
 
 
-def test_a_line_runs_on_from_one_winding_to_the_next(unrolled):
+def test_a_line_runs_on_from_one_winding_to_the_next(unrolled, monkeypatch):
     scroll, out = unrolled
     paper, drawn = cli.open_scroll(str(scroll.folder / "paper.json")), {}
     for number, picture in reading.pictures(paper, out, windings=(5, 7)):
@@ -136,11 +136,13 @@ def test_a_line_runs_on_from_one_winding_to_the_next(unrolled):
     way = strip[:, 10:-20] - np.arange(10, strip.shape[1] - 20)
     assert np.abs(way - np.median(way)).max() < 5  # pixels, across both seams
 
-    cli.main(["read", str(scroll.folder / "paper.json"), str(out), "--windings", "5", "7", "--join"])
-    picture = np.asarray(Image.open(out / "read" / "w005-w007_papyrus.png")).astype(float)
-    column = np.nonzero(picture > 200)[1].mean()
     marked = np.pi * scroll.spacing * (scroll.mark["winding"] + 0.15) ** 2
-    assert column == pytest.approx(end - marked, abs=20)
+    for by in 1, 2:  # as large as the windings, then half as large
+        monkeypatch.setattr(reading, "STRIP", strip.size * 1.5 / by**2)
+        cli.main(["read", str(scroll.folder / "paper.json"), str(out), "--windings", "5", "7", "--join"])
+        picture = np.asarray(Image.open(out / "read" / "w005-w007_papyrus.png")).astype(float)
+        assert picture.shape == pytest.approx([n / by for n in (strip.shape[0] + 40, strip.shape[1])], abs=4)
+        assert np.nonzero(picture > 200)[1].mean() * by == pytest.approx(end - marked, abs=20)
 
 
 def test_a_seam_may_run_aslant(unrolled):
@@ -161,6 +163,18 @@ def test_a_seam_may_run_aslant(unrolled):
     torn = len(inner) // 2
     inner[:torn, -30:], outer[:torn, :-30] = np.nan, np.nan
     assert np.abs(reading.seam(inner, 0, outer, 0, STEP)[0] - straight).max() < 2
+
+
+def test_a_page_shows_dark_ink_on_evenly_lit_papyrus():
+    papyrus = np.tile(np.linspace(100, 180, 1600, dtype=np.float32), (800, 1))
+    papyrus[:, :100] = 0  # there is none
+    ink = np.ones_like(papyrus)
+    ink[300:500, 900:1000] = 0
+    page = reading.page(papyrus, ink).astype(int)
+    assert page.shape == (400, 800, 3) and (page[:, :50] == 255).all()
+    assert page[150:250, 450:500].max() < 60
+    row = page[50, 50:].mean(1)
+    assert row.min() > 110 and np.ptp(row[250:-250]) < 5  # it would be 30
 
 
 def test_the_overview_begins_with_the_outermost_winding(unrolled, monkeypatch):
