@@ -176,9 +176,9 @@ all tables below.
 `nearest` asks for less: the nearest winding, up to 20 voxels away, is the right one. There the
 fit is better on patches, and on fibres by far. Its windings are smoother and keep their order
 through bad places, but they often run beside the sheet; those of sheetwalk lie on it, which is what
-a rendering needs. Of all points on them 83.0 % (50) lie on a predicted sheet, of those of the fit
-48.7 % (42), and 97.3 % (58) of the predicted sheets have a winding, with the fit
-63.7 % (54). In exchange 13.3 % of our points share their
+a rendering needs. Of all points on them 82.9 % (50) lie on a predicted sheet, of those of the fit
+48.7 % (42), and 97.0 % (58) of the predicted sheets have a winding, with the fit
+63.7 % (54). In exchange 12.7 % of our points share their
 sheet with another winding, where the numbers do not fit the papyrus; with the fit it is 6.5 %.
 
 ![Two windings of PHerc. Paris 4 on the published fit and on sheetwalk](docs/fibres.jpg)
@@ -193,10 +193,10 @@ is one more check. Of all ink in the map, all along the scroll, so much has a wi
 
 | ink with a winding within | 4 voxels | 6 voxels | 10 voxels |
 |---|---:|---:|---:|
-| sheetwalk | **66.4 %** (55) | **82.5 %** (73) | **92.6 %** (88) |
+| sheetwalk | **65.8 %** (55) | **82.0 %** (73) | **92.3 %** (88) |
 | published fit | 57.1 % (54) | 75.0 % (72) | 89.7 % (88) |
 
-The windings lie so close together that chance alone does much here. Beyond it sheetwalk has 11.6
+The windings lie so close together that chance alone does much here. Beyond it sheetwalk has 11.2
 points more within 4 voxels, the fit 3.2. A third of what the map calls ink is still farther than
 that from any of our windings; how much of it is writing we have not looked into.
 
