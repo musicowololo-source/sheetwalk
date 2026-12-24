@@ -19,6 +19,12 @@ of this tag on GitHub's own machines (the logs are under Actions):
   on them with the number of their winding (`abs_winding.json`). Together with the count this is
   everything the spiral fit asks for, see "With the spiral fit" in the README.
 
+All points are in voxels of the volume that `spiral-inputs.json` names, of the size given there
+(`voxel_size_um`): a scan at 8 to 9.4 um is meant as it is, one at 2.4 um at its level 2. The new scans
+of December 2026 have another frame, and
+[new_scans.json](https://github.com/musicowololo-source/sheetwalk/blob/main/docs/new_scans.json) says
+how to get there.
+
 The scrolls are not equally good. The table "All scrolls" in the README tells how far the numbers and
 surfaces of each can be trusted, and `confidence.tif` tells it for every point.
 

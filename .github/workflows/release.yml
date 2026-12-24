@@ -1,8 +1,9 @@
 name: Release the scrolls
 
 # Started by hand, this takes the files of finished runs of "Unroll whole scrolls", draws every scroll
-# as one sheet, and puts it all into the draft of a release, which only we see. Once somebody has
-# looked at the files, starting it again with `publish` makes that draft public as it is.
+# as one sheet, and puts it all into the draft of a release, which only we see. Started again it adds
+# more scrolls, or puts new files in the place of old ones. Once somebody has looked at all of them,
+# starting it with `publish` makes that draft public as it is.
 on:
   workflow_dispatch:
     inputs:
@@ -90,11 +91,22 @@ jobs:
             for run in $RUNS; do gh run download "$run" -n "$file" -D files && break; done
             test -s "files/$file.tar.xz"
           done
-      - run: cd files && sha256sum * > SHA256SUMS && ls -l
-      - run: echo "::notice title=Release::$(ls files | wc -l) files, $(du -sm files | cut -f1) MB"
-      - run: |
-          gh release create "$TAG" files/* --draft --target "$GITHUB_SHA" --title "All windings of 20 scrolls" \
-            --notes-file docs/release.md
+      - name: Begin the draft, or put the files into the one there is
+        run: |
+          (cd files && sha256sum *) > sums
+          options=(--target "$GITHUB_SHA" --notes-file docs/release.md)
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            test "$draft" = true  # what is public stays as it is
+            gh release download "$TAG" --pattern SHA256SUMS --output old
+            awk 'NR == FNR {new[$2]; print; next} !($2 in new)' sums old | sort -k 2 > files/SHA256SUMS
+            gh release upload "$TAG" files/* --clobber
+            gh release edit "$TAG" "${options[@]}"
+          else
+            mv sums files/SHA256SUMS
+            gh release create "$TAG" files/* --draft --title "All windings of 20 scrolls" "${options[@]}"
+          fi
+          cat files/SHA256SUMS
+          echo "::notice title=Release::$(($(wc -l < files/SHA256SUMS) + 1)) files in the draft"
 
   publish:
     if: inputs.publish
