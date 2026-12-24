@@ -8,6 +8,10 @@ axis. This looks up the winding at every traced point, and prints which share of
   and right  and that winding is the right one: the one that most of this patch or fibre is on
   nearest    how often the nearest winding is the right one, even if it is up to 20 voxels away
 
+Windings lie so close together that a point put anywhere has often one within 4 voxels. So all patches, fibres and
+strips are judged a second time, each moved as a whole by 10 to 60 voxels in a random direction across the scroll:
+what they show then is what chance alone would give.
+
 The weights of sheetwalk were chosen on some slices of PHerc. Paris 4, so the others are also judged
 without them.
 
@@ -50,6 +54,7 @@ from sheetwalk.volumes import Axis, Scroll
 NEAR, THICK = 20.0, 4.0  # voxels across the sheet
 BESIDE = 15.0  # voxels along the sheet between a point and the vertex that speaks for it
 FEW = 10  # points on a sheet without which a patch or fibre has no right winding
+MOVED = 10.0, 60.0  # voxels by which something is moved to see what chance alone would give
 MOST = 2_000_000  # points that are looked at
 SLAB = 600  # voxels along the scroll that are in memory at once
 SUREST = (1.0, 0.9, 0.8, 0.7, 0.5, 0.3)  # shares of the points that are kept, the surest ones
@@ -211,6 +216,15 @@ def some(count, most=MOST):
     return np.sort(np.random.default_rng(0).permutation(count)[:most])
 
 
+def elsewhere(points, group=None):
+    """The points somewhere else: each group moved as a whole in a random direction across the scroll, or each point."""
+    number = np.arange(len(points)) if group is None else np.unique(group, return_inverse=True)[1]
+    chance = np.random.default_rng(1)
+    count = number.max(initial=0) + 1
+    far, way = chance.uniform(*MOVED, count), chance.uniform(0, 2 * np.pi, count)
+    return points + np.stack([0 * far, far * np.sin(way), far * np.cos(way)], -1)[number]
+
+
 def chain(parts, ours, axis, sense):
     """Judge surfaces that continue each other: number of the winding, points, way across, turns."""
     ends = [np.percentile(turns, (0.5, 99.5)) for *_, turns in parts]
@@ -222,17 +236,20 @@ def chain(parts, ours, axis, sense):
         k = (points[:, 0] >= lo) & (points[:, 0] < hi)
         return Surfaces(points[k], across[k], turns[k], axis, sense)
 
-    k = some(len(points))
+    k, kept = some(len(points)), []
     twice = look(theirs, points[k], skip=turns[k])[0] < THICK
-    away, running, sure = look(ours, points[k])
-    on, off = away < THICK, np.round(running - turns[k])
-    asked = on & ~twice
-    off = np.abs(off[asked] - majority(off[asked])[0])
     print(f"{len(parts)} surfaces, w{parts[0][0]:03d} to w{parts[-1][0]:03d}, {len(k)} points")
-    print(f"near a winding {(away < NEAR).mean():.1%}, on it {on.mean():.1%}")
-    print(f"of those on it: right {(off == 0).mean():.1%}, right within one winding {(off <= 1).mean():.1%}")
     print(f"left out: {twice.mean():.1%}, on which two of the surfaces run")
-    surest([("these surfaces", sure[asked], off == 0, np.ones(len(off), bool))])
+    number = np.repeat(np.arange(len(parts)), [len(p[1]) for p in parts])[k]
+    for name, places in (("these surfaces", points[k]), ("by chance", elsewhere(points[k], number))):
+        away, running, sure = look(ours, places)
+        on, off = away < THICK, np.round(running - turns[k])
+        asked = on & ~twice
+        off = np.abs(off[asked] - majority(off[asked])[0])
+        print(f"{name}: near a winding {(away < NEAR).mean():.1%}, on it {on.mean():.1%}")
+        print(f"  of those on it: right {(off == 0).mean():.1%}, right within one winding {(off <= 1).mean():.1%}")
+        kept.append((name, sure[asked], off == 0, np.ones(len(off), bool)))
+    surest(kept[:1])
 
 
 def judge_traced(judges, axis, sense, z_range):
@@ -256,6 +273,8 @@ def judge_traced(judges, axis, sense, z_range):
             if fresh.any() and not fresh.all():
                 share("  outside the tuned slices", across[fresh], offset[fresh], group[fresh])
             kept.append((f"{name}, {title}", sure, *judged(across, offset, group)))
+            across, running, _ = look(between, elsewhere(points, group))
+            share("  by chance", across, np.round(running - turns), group)
     surest(kept)
 
 
@@ -281,6 +300,8 @@ def judge_segments(judges, scroll, axis, sense, z_range):
         for n, (name, *_) in enumerate(parts):
             share(name[:28], across[group == n], offset[group == n], group[group == n])
         share(whole, across, offset, group)
+        moved, there, _ = look(between, elsewhere(points, group))
+        share("  by chance", moved, np.round(there - turns), group)
         surest([(whole, sure, *judged(across, offset, group))])
         if len(numbered) > 1:
             print()

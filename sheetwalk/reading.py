@@ -14,13 +14,14 @@ from pathlib import Path
 import numba as nb
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, gaussian_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
+from scipy.spatial import cKDTree
 
 from . import view
 from .contour import OVERLAP
 from .inputs import facts, read_surface
 from .layers import Chunks, finer, sample, strongest
-from .unroll import FOLDER, normals
+from .unroll import FOLDER, normals, slope
 from .volumes import WORKERS, Zarr
 
 Image.MAX_IMAGE_PIXELS = None  # they are large, and our own
@@ -34,7 +35,7 @@ PAGE = (244, 226, 190), (150, 118, 78), (28, 22, 18)  # colours of bright and da
 LIT, MIDDLE, FAINT, FULL, DARKEST = 16, 0.62, 0.85, 0.15, 0.88  # its light: coarseness, mean; ink: from and to, cover
 COARSER, GAP, SHAPE = 3, 8, 1.5  # overview: most halvings of the scan, pixels between windings, width over height
 REACH = 4  # voxels from a surface within which the ink of a 3D map belongs to it
-Strip = namedtuple("Strip", "number points low at start end")  # a winding, and where and how far its ends are moved
+Strip = namedtuple("Strip", "number points at start end")  # a winding, its place, and where and how far its ends move
 SEAM = 0.1  # the last columns of a winding that lie on the next one as well are among this share of them
 SAME = 3.0  # voxels that two surfaces of one and the same sheet lie apart at most
 TURN, LEAST = (40, 0.2), 0.6  # once around is as far as one winding earlier, give or take so many points or this share
@@ -220,110 +221,128 @@ def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
     """Pictures of consecutive windings as one strip, because a line of text runs on from one to the next.
 
     drawn: by its number for every winding what `pictures` gave
-    The last columns of a winding lie on the same papyrus as the first ones of the next. There the rows of
-    both are moved along until they meet, less and less towards the middle of either winding, and the one
-    picture fades into the other.
+    The last columns of a winding lie on the same papyrus as the first ones of the next. There both are moved
+    until they meet, less and less towards the middle of either winding, and the one picture fades into the other.
     """
     sense, parts, usual = facts(folder)["spiral_outward_sense"], [], None
     for number, place in places(folder):
         if number in drawn:
             points, step = between(place, z_range)
-            low, wide = lowest_row(points, step), points.shape[1] / (1 + OVERLAP)
-            rows, none = low + np.arange(len(points)), np.zeros(len(points))
-            part = Strip(number, points, low, 0.0, (none, none), (none + wide, none))
-            if parts and (found := seam(*parts[-1][1:3], points, low, step, usual)):
-                way, first = found
-                usual = np.median(way)
-                rows_before = parts[-1].low + np.arange(len(parts[-1].points))
-                last, by = (np.interp(rows_before, rows, line) for line in (way + first, (usual - way) / 2))
-                parts[-1] = parts[-1]._replace(end=(last, by))
-                start, end = (first, (way - usual) / 2), (first + wide, none)
-                part = part._replace(at=parts[-1].at + usual, start=start, end=end)
-            elif parts:
-                part = part._replace(at=parts[-1].at + parts[-1].points.shape[1])
-            parts.append(part)
+            rows, wide = len(points), points.shape[1] / (1 + OVERLAP)
+            at, start = np.array([lowest_row(points, step), 0.0]), np.zeros((rows, 3))
+            if parts:
+                before, way = parts[-1], None
+                if found := seam(before.points, points, step, usual):
+                    inner, outer = found
+                    way = np.median(inner - outer, 0)
+                    usual, aside = way[1], (inner - outer - way) / 2
+                    first = np.isfinite(points[..., 0]).argmax(1)[outer[:, 0].astype(int)]
+                    start = by_row(outer[:, 0], np.column_stack([first, aside]), rows)
+                    last = np.column_stack([first + inner[:, 1] - outer[:, 1], -aside])
+                    parts[-1] = before._replace(end=by_row(inner[:, 0], last, len(before.points)))
+                else:
+                    way = at[0] - lowest_row(before.points, step), before.points.shape[1]
+                at = before.at + way
+            parts.append(Strip(number, points, at, start, start * [1, 0, 0] + [wide, 0, 0]))
     size = step * scroll.facts["voxel_size_um"] / pixel  # pixels from one point to the next
-    names, lowest = list(drawn[parts[0].number]), min(part.low for part in parts)
-    left = min(part.at + part.start[1].min() for part in parts)
-    shapes = [drawn[part.number][names[0]].shape for part in parts]
-    height = max(round((part.low - lowest) * size) + tall for part, (tall, _) in zip(parts, shapes))
-    wide = max(int((p.at + max(p.end[1].max(), 0) - left) * size) + w + 1 for p, (_, w) in zip(parts, shapes))
+    names, grids = list(drawn[parts[0].number]), [moved(part) for part in parts]
+    low = np.min([corner for _, corner in grids], 0)
+    high = np.max([corner + grid.shape[1:] for grid, corner in grids], 0)
+    height, wide = np.ceil((high - low) * size).astype(int)
     strips, total = np.zeros((len(names), height, wide), np.float32), np.zeros((height, wide), np.float32)
-    for part, (tall, width) in zip(parts, shapes):
+    for part, (grid, corner) in zip(parts, grids):
+        there = np.isfinite(part.points[..., 0])
+        ends = np.stack([there.argmax(1), there.shape[1] - 1 - there[:, ::-1].argmax(1)], 1)
+        square = np.pad(there[:-1, :-1] & there[1:, :-1] & there[:-1, 1:] & there[1:, 1:], ((0, 1), (0, 1)))
+        begin, stop = np.ceil((corner - low) * size), np.floor((corner - low + grid.shape[1:] - 1) * size) + 1
+        rows, columns = (slice(int(a), int(b)) for a, b in zip(begin, stop))
         raw = [upright(drawn[part.number][name], sense) for name in names]
-        there, x = np.isfinite(part.points[..., 0]), (np.arange(width) + 0.5) / size
-        column, top = np.minimum(x.astype(int), there.shape[1] - 1), round((part.low - lowest) * size)
-        for i, row in enumerate(np.minimum(np.arange(tall) / size, len(there) - 1)):
-            seen = there[int(row)][column]
-            if not seen.any():
-                continue
-            ends = x[seen][[0, -1]]
-            weight = seen * np.clip(np.minimum(x - ends[0], ends[1] - x) * size / FADE, 1e-3, 1)
-            (first, by_first), (last, by_last) = ([line[int(row)] for line in side] for side in (part.start, part.end))
-            both = OVERLAP * (last - first)  # columns that lie on the winding before as well
-            by = np.interp(x, (first + both, (first + last) / 2, last), (by_first, 0, by_last))
-            place = (part.at + x + by - left) * size
-            to = slice(int(place[0]), int(place[-1]) + 1)
-            middle = np.arange(to.start, to.stop) + 0.5
-            total[top + i, to] += np.interp(middle, place, weight)
-            for strip, picture in zip(strips, raw):
-                strip[top + i, to] += np.interp(middle, place, weight * picture[i])
+        for picture, strip in zip([*raw, np.broadcast_to(np.float32(1), raw[0].shape)], [*strips, total]):
+            _lay(picture, square, ends, grid, begin / size - (corner - low), size, strip[rows, columns])
+    rows, columns = (slice(n[0], n[-1] + 1) for n in (np.flatnonzero((total > 0).any(axis)) for axis in (1, 0)))
+    strips, total = strips[:, rows, columns], total[rows, columns]
     return {
         name: upright(np.where(total > 0, strip / np.maximum(total, 1e-9), BLANK.get(name, 1)), sense)
         for name, strip in zip(names, strips)
     }
 
 
-def seam(inner, before, outer, low, step, usual=None):
-    """For every row of a winding, how many columns after the first one of the winding before it begins,
-    and in which of its own columns the papyrus begins that lies on both. None if they meet nowhere.
+def seam(inner, outer, step, usual=None):
+    """Places where the end of a winding and the beginning of the next one lie on the same papyrus: for each its row
+    and column in the one, and in the other. None if they meet nowhere.
 
-    before, low: heights of the first rows of the two, in rows
-    usual: how many columns it was one winding earlier, where that is known
+    usual: how many columns lay between the two one winding earlier, where that is known
     """
-    begin, width, tall = max(low, before), max(int(SEAM * inner.shape[1]), 3), len(outer)
-    width = min(width, outer.shape[1])
-    rows = max(min(before + len(inner), low + tall) - begin, 0)
-    inner, outer = inner[begin - before :][:rows], outer[begin - low :][:rows]
-    there = np.isfinite(inner[..., 0])
-    last = inner.shape[1] - there[:, ::-1].argmax(1)[:, None]
-    longest = np.where(there.any(1), last[:, 0] - there.argmax(1), 0).max(initial=0)
-    first = np.isfinite(outer[..., 0]).argmax(1)[:, None]
-    ends = np.maximum(last - width, 0) + np.arange(width)
-    starts = np.minimum(first, outer.shape[1] - width) + np.arange(width)
-    a, b = np.take_along_axis(inner, ends[..., None], 1), np.take_along_axis(outer, starts[..., None], 1)
-    nearest, away = closest(a, b)
-    toward, ahead = np.take_along_axis(b, nearest[..., None], 1) - a, np.gradient(a, axis=1)
-    beside = (toward * ahead).sum(-1) / (ahead**2).sum(-1)
-    apart = np.linalg.norm((toward - beside[..., None] * ahead)[..., 1:], axis=-1)
-    found = ends + beside - np.take_along_axis(starts, nearest, 1)
-    usual = usual or longest  # where found is near 0 instead, one winding lies on the other
-    around = (found > LEAST * usual) & (np.abs(found - usual) < max(TURN[0], TURN[1] * usual))
-    met = (away < step) & (apart < SAME) & around
-    found = np.where(met, found, np.nan)
-    seen = met.any(1)
-    if not seen.any():
+    width, there, also = max(int(SEAM * inner.shape[1]), 3), *(np.isfinite(p[..., 0]) for p in (inner, outer))
+    first, last = there.argmax(1), inner.shape[1] - there[:, ::-1].argmax(1)
+    usual = usual or np.where(there.any(1), last - first, 0).max(initial=0)
+    a = np.argwhere(there & (np.arange(inner.shape[1]) >= last[:, None] - width))
+    b = np.argwhere(also & (np.arange(outer.shape[1]) < also.argmax(1)[:, None] + width))
+    if not len(a) or not len(b):
         return None
-    lines = np.nanmedian(found[seen], 1), first[seen, 0]
-    lines = [np.interp(np.arange(low, low + tall), np.flatnonzero(seen) + begin, line) for line in lines]
-    return [gaussian_filter1d(line, STEADY, mode="nearest") for line in lines]
+    away, nearest = cKDTree(outer[tuple(b.T)]).query(inner[tuple(a.T)], distance_upper_bound=step)
+    a, b = a[np.isfinite(away)], b[nearest[np.isfinite(away)]]
+    toward, on = outer[tuple(b.T)] - inner[tuple(a.T)], a.astype(float)
+    for axis in (0, 1):  # the nearest point lies beside the place, so far on the grid of the inner winding
+        way = slope(inner, axis)[tuple(a.T)]
+        beside = (toward * way).sum(-1) / (way**2).sum(-1)
+        toward, on[:, axis] = toward - beside[:, None] * way, on[:, axis] + beside
+    far = on[:, 1] - b[:, 1]  # where that is near 0 instead, one winding lies on the other
+    around = (far > LEAST * usual) & (np.abs(far - usual) < max(TURN[0], TURN[1] * usual))
+    met = (np.linalg.norm(toward, axis=-1) < SAME) & around
+    return (on[met], b[met].astype(float)) if met.any() else None
+
+
+def by_row(row, values, count):
+    """The medians of values for each of `count` rows, smoothed. Rows without any are filled from the others."""
+    order, row = np.argsort(row, kind="stable"), np.round(row)
+    known, begin = np.unique(row[order], return_index=True)
+    lines = np.transpose([np.median(part, 0) for part in np.split(values[order], begin[1:])])
+    lines = np.stack([np.interp(np.arange(count), known, line) for line in lines], 1)
+    return gaussian_filter1d(lines, STEADY, axis=0, mode="nearest")
+
+
+def moved(part):
+    """What lies on the strip where a winding is laid: its row and column for every point of a grid there.
+    Also the place of the first point of that grid on the strip."""
+    column, (first, *begin), (last, *end) = np.arange(part.points.shape[1]), *(e.T[..., None] for e in part[-2:])
+    middle, both = (first + last) / 2, OVERLAP * (last - first)  # columns that lie on the winding before as well
+    inward = np.clip((middle - column) / np.maximum(middle - first - both, 1), 0, 1)
+    outward = np.clip((column - middle) / np.maximum(last - middle, 1), 0, 1)
+    by = np.stack([inward * a + outward * b for a, b in zip(begin, end)])
+    low = np.floor(by.min((1, 2)))
+    shape = np.ceil(by.max((1, 2))) + part.points.shape[:2] - low
+    grid = np.indices(shape.astype(int)) + low[:, None, None]
+    source = grid
+    for _ in range(3):  # how far a place has been moved is known by its old row and column
+        source = grid - np.stack([map_coordinates(line, source, order=1, mode="nearest") for line in by])
+    return source, part.at + low
 
 
 @nb.njit(parallel=True, cache=True)
-def closest(a, b):
-    """For every point in the rows of a the nearest one in the same row of b, and how far away that is.
+def _lay(picture, square, ends, grid, offset, size, strip):
+    """Add a picture of a winding to a strip, with less weight near both of its ends.
 
-    A table of all distances would need more memory than there is where a winding is very long.
+    square: whether there is papyrus between a point and the next ones; ends: the first and last column of every row
+    grid: see `moved`; offset: where on it the first pixel of the strip lies; size: pixels from one point to the next
     """
-    nearest, away = np.zeros(a.shape[:2], np.int64), np.full(a.shape[:2], np.inf)
-    for i in nb.prange(len(a)):
-        for j in range(a.shape[1]):
-            z, y, x = a[i, j]
-            for k in range(b.shape[1]):
-                gap = (b[i, k, 0] - z) ** 2 + (b[i, k, 1] - y) ** 2 + (b[i, k, 2] - x) ** 2
-                if gap < away[i, j]:  # never where one of the two is not known
-                    nearest[i, j], away[i, j] = k, gap
-    return nearest, np.sqrt(away)
+    for i in nb.prange(strip.shape[0]):
+        r = min(int(i / size + offset[0]), grid.shape[1] - 2)
+        v = i / size + offset[0] - r
+        for j in range(strip.shape[1]):
+            c = min(int(j / size + offset[1]), grid.shape[2] - 2)
+            w = j / size + offset[1] - c
+            row, column = (1 - v) * ((1 - w) * grid[:, r, c] + w * grid[:, r, c + 1]) + v * (
+                (1 - w) * grid[:, r + 1, c] + w * grid[:, r + 1, c + 1]
+            )
+            if not (0 <= row < len(ends) and 0 <= column):
+                continue
+            aside = min(column - ends[int(row), 0], ends[int(row), 1] - column) * size / FADE
+            light, y, x = min(max(aside, 1e-3), 1), row * size, column * size
+            for p in range(int(y), min(int(y) + 2, picture.shape[0])):
+                for q in range(int(x), min(int(x) + 2, picture.shape[1])):
+                    if square[int(p / size), int(q / size)]:
+                        strip[i, j] += light * (1 - abs(y - p)) * (1 - abs(x - q)) * picture[p, q]
 
 
 def overview(scroll, folder, windings=None, join=False, files=None, ink_map=None, pixel=None):

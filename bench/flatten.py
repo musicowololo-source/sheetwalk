@@ -1,0 +1,67 @@
+"""How true to scale are the windings? And lay those flat anew that an earlier version has unrolled.
+
+    python bench/flatten.py OUT [--again]
+
+OUT is the folder made by `sheetwalk unroll`. This prints which share of the papyrus is stretched or squeezed on the
+grid of its winding by more than 10, 25 and 50 %, in the direction in which that is worst, for all of it and for where
+the confidence is high. With --again the windings are first laid flat as `unroll` does it now.
+"""
+
+import argparse
+import json
+import os
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import tifffile
+
+from sheetwalk import reading, rigid
+from sheetwalk.inputs import read_surface, write_surface
+
+OFF = 1.1, 1.25, 1.5
+SURE = 80  # percent
+
+
+def stretched(points, step, level):
+    """Squares of the grid that are stretched or squeezed by more than each of OFF, and how many there are at all."""
+    up, along = ((np.diff(points, axis=k)[: len(points) - 1, : points.shape[1] - 1] / step) for k in (0, 1))
+    a, b, c = ((one * other).sum(-1) for one, other in ((up, up), (up, along), (along, along)))
+    apart = np.sqrt((a - c) ** 2 + 4 * b**2)
+    longest, shortest = (np.sqrt(np.maximum((a + c + way * apart) / 2, 1e-6)) for way in (1, -1))
+    worst, sure = np.maximum(longest, 1 / shortest), level[:-1, :-1] >= SURE
+    return np.array(
+        [[(worst[k] > off).sum() for off in OFF] + [np.isfinite(worst[k]).sum()] for k in (sure | True, sure)]
+    )
+
+
+def look(place, again):
+    points, step = read_surface(place)
+    level = tifffile.imread(place / "confidence.tif")
+    if again:
+        points, level = rigid.lay_flat(points, step, level[..., None])
+        level = np.nan_to_num(level[..., 0]).round().astype(np.uint8)
+        meta = json.loads((place / "meta.json").read_text())
+        voxel = (meta["area_cm2"] / meta["area_vx2"]) ** 0.5 * 1e4 if meta.get("area_cm2") else None
+        write_surface(place, points, meta["uuid"], step, voxel, confidence=level)
+    return stretched(points, step, level), json.loads((place / "meta.json").read_text()).get("area_cm2", 0)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--again", action="store_true")
+    args = parser.parse_args()
+
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        found = list(pool.map(lambda place: look(place[1], args.again), reading.places(args.out)))
+    for name, (*off, whole) in zip(
+        ("all of it", f"where the confidence is {SURE} % or more"), sum(f[0] for f in found)
+    ):
+        shares = ", ".join(f"{n / max(whole, 1):.1%} by more than {k - 1:.0%}" for n, k in zip(off, OFF))
+        print(f"{name}: off scale {shares}")
+    print(f"{len(found)} windings, {sum(f[1] for f in found):.0f} cm2 of papyrus")
+
+
+if __name__ == "__main__":
+    main()

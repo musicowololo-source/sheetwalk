@@ -12,6 +12,9 @@ Prints, for the windings in OUT and with --fit for the published spiral fit in t
   ink met      with --ink: share of the ink in the published 3D ink map that has a winding within 4 voxels,
                within 6 and within 10
 
+The second line of each says what chance alone would give: the same shares after every single point has been moved by
+10 to 60 voxels in a random direction across the scroll.
+
 Looked at are 24 slices of 32 voxels all along the scroll, or as far as the fit goes. The predicted
 sheets of the third column are those that a ray of `make` crossed, whether or not the crossing
 could be counted.
@@ -21,7 +24,7 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-from surfaces import NEAR, THICK, Unrolled, fitted, heights, some
+from surfaces import NEAR, THICK, Unrolled, elsewhere, fitted, heights, some
 
 from sheetwalk import reading, store
 from sheetwalk.inputs import RAYS, facts
@@ -69,6 +72,7 @@ def main():
     window = Window(scroll, DEEP + 2 * margin, only="surface")
     ink_map = reading.mapped(scroll, scroll.facts["ink_map"], 20) if args.ink else None
     seen = {name: ([], [], [], [], []) for name in judged}
+    chance = {name: ([], [], []) for name in judged}
     for z in np.linspace(low, high, SLABS, endpoint=False).astype(int):
         window.load(z - margin, z + DEEP + margin)
         mask, _ = window.view(z - margin, z + DEEP + margin)
@@ -77,19 +81,24 @@ def main():
             surfaces = between(z - NEAR, z + DEEP + NEAR)
             k = np.flatnonzero((surfaces.points[:, 0] >= z) & (surfaces.points[:, 0] < z + DEEP))
             k = k[some(len(k), MOST)]
-            points, on, twice, met, sure, near = surfaces.points[k], *seen[name]
-            way = nearest_sheet(mask, points[None].astype(float), surfaces.across[k][None].astype(float), THICK)
-            on.append(np.isfinite(way[0]))
+            on, twice, met, sure, near = seen[name]
+            points, across = surfaces.points[k].astype(float), surfaces.across[k][None].astype(float)
+            crossed = sheets[some(len(sheets), MOST)]
             twice.append(surfaces.nearest(points, surfaces.running[k])[0] < THICK)
             sure.append(surfaces.sure[k] >= SURE)
-            met.append(surfaces.nearest(sheets[some(len(sheets), MOST)])[0] < THICK)
-            near.append(surfaces.nearest(ink)[0])
+            for move, (found, reached, close) in ((lambda p: p, (on, met, near)), (elsewhere, chance[name])):
+                found.append(np.isfinite(nearest_sheet(mask, move(points)[None], across, THICK)[0]))
+                reached.append(surfaces.nearest(move(crossed))[0] < THICK)
+                close.append(surfaces.nearest(move(ink))[0])
     print(f"{args.scroll}, z {low:.0f} to {high:.0f}, {len(ours.images)} windings")
     print("                on a sheet   twice   sheets met    sure" + "         ink met" * args.ink)
-    for name, (*shares, near) in seen.items():
-        on, twice, met, sure = (np.concatenate(s).mean() for s in shares)
-        near = " ".join(f"{(np.concatenate(near) < away).mean():6.1%}" for away in AWAY) if args.ink else ""
-        print(f"{name:14s} {on:11.1%} {twice:7.1%} {met:12.1%} " + (f"{sure:7.1%} " if sure else "      -  ") + near)
+    for name, (on, twice, met, sure, near) in seen.items():
+        share = lambda parts: f"{np.concatenate(parts).mean():.1%}"
+        inks = lambda near: "".join(f"{(np.concatenate(near) < away).mean():7.1%}" for away in AWAY) if args.ink else ""
+        firm = share(sure) if np.concatenate(sure).any() else "-"
+        print(f"{name:14s} {share(on):>11s} {share(twice):>7s} {share(met):>12s} {firm:>7s} " + inks(near))
+        on, met, near = chance[name]
+        print(f"{'  by chance':14s} {share(on):>11s} {'-':>7s} {share(met):>12s} {'-':>7s} " + inks(near))
 
 
 if __name__ == "__main__":

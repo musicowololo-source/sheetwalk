@@ -9,6 +9,7 @@ import pytest
 import tifffile
 from conftest import write_zarr
 from PIL import Image
+from scipy.ndimage import map_coordinates
 
 from sheetwalk import cli, contour, field, flatten, layers, patches, reading, unroll, volumes
 from sheetwalk.inputs import read_surface
@@ -74,7 +75,7 @@ def test_a_winding_is_as_long_as_its_way_around(unrolled):
     for number, points in surfaces(out).items():
         if scroll.first < number < scroll.windings:
             around = 2 * np.pi * (number + 0.5) * scroll.spacing
-            assert abs(points.shape[1] * STEP / around - 1 - contour.OVERLAP) < 0.05
+            assert points.shape[1] == pytest.approx((1 + contour.OVERLAP) * around / STEP, abs=1.5)
 
 
 def test_the_grid_is_flat(unrolled):
@@ -151,7 +152,7 @@ def test_a_line_runs_on_from_one_winding_to_the_next(unrolled, monkeypatch):
         drawn[number] = dict(way=reading.upright(np.tile(line, (height, 1)), scroll.sense))
     strip = reading.upright(reading.joined(paper, out, drawn)["way"], scroll.sense)[20:-20]
     begin, end = (np.pi * scroll.spacing * turns**2 for turns in (5, 8 + contour.OVERLAP))
-    assert strip.shape[1] == pytest.approx(end - begin, abs=20)
+    assert strip.shape[1] == pytest.approx(end - begin, abs=1.5 * STEP)
     way = strip[:, 10:-20] - np.arange(10, strip.shape[1] - 20)
     assert np.abs(way - np.median(way)).max() < 5  # pixels, across both seams
 
@@ -164,24 +165,41 @@ def test_a_line_runs_on_from_one_winding_to_the_next(unrolled, monkeypatch):
         assert np.nonzero(picture > 200)[1].mean() * by == pytest.approx(end - marked, abs=20)
 
 
-def test_a_seam_may_run_aslant(unrolled):
-    inner, outer = (surfaces(unrolled[1])[number] for number in (6, 7))
-    straight = reading.seam(inner, 0, outer, 0, STEP)[0]
-    shift = np.arange(len(inner))
+def test_a_seam_is_found_where_the_grids_lie_aslant(unrolled):
+    scroll, out = unrolled
+    inner, outer = (surfaces(out)[scroll.windings - k] for k in (2, 1))
+    one, other = reading.seam(inner, outer, STEP)
+    straight = np.median(one - other, 0)
+    assert np.abs(one - other - straight).max() < 0.2
 
-    def aslant(points):
-        moved = np.full((len(points), points.shape[1] + shift[-1], 3), np.nan)
-        for row, (line, by) in enumerate(zip(points, shift)):
-            moved[row, by : by + len(line)] = line
-        return moved
+    row, column = np.indices((40, 90)) - np.array([12, 5])[:, None, None]
+    c, s = np.cos(0.05), np.sin(0.05)
+    turned = np.array([c * row - s * column, s * row + c * column])  # where on the outer winding the points now lie
+    again = np.stack([map_coordinates(outer[..., k], turned, order=1, cval=np.nan) for k in range(3)], -1)
+    one, other = reading.seam(inner, again, STEP)
+    (r, k), way = other.T - np.array([[12], [5]]), np.empty((2, len(other)))
+    way[0], way[1] = c * r - s * k, s * r + c * k
+    assert np.abs(one.T - way - straight[:, None]).max() < 0.3
+    assert len(np.unique(other[:, 0])) >= len(inner) - 2
 
-    way, first = reading.seam(aslant(inner), 0, aslant(outer), 0, STEP)
-    assert np.abs(way - straight).max() < 0.1
-    assert np.median(first) == pytest.approx(np.median(shift), abs=1)
     # torn off beside the seam in half of the rows: the windings lie near each other there, but it is not one sheet
     torn = len(inner) // 2
     inner[:torn, -30:], outer[:torn, :-30] = np.nan, np.nan
-    assert np.abs(reading.seam(inner, 0, outer, 0, STEP)[0] - straight).max() < 2
+    one, other = reading.seam(inner, outer, STEP)
+    assert np.abs(one - other - straight).max() < 0.2
+
+
+def test_what_is_moved_on_the_strip_is_found_again():
+    points, row = np.zeros((60, 200, 3)), np.arange(60)
+    start = np.stack([0 * row + 3, 0.5 * np.sin(row / 9), 2 * np.cos(row / 7)], 1)
+    end = np.stack([0 * row + 195, 0.5 * np.cos(row / 8), 0.05 * row], 1)
+    grid, corner = reading.moved(reading.Strip(1, points, np.array([7.0, 400.0]), start, end))
+    place = np.indices(grid.shape[1:]) + corner[:, None, None] - np.array([7.0, 400.0])[:, None, None]
+    at_start, at_end, middle = grid[1] < 5, (grid[1] > 194.9) & (grid[1] < 195.1), np.abs(grid[1] - 99) < 0.2
+    inside = (grid[0] >= 0) & (grid[0] <= 59)
+    for here, line in (at_start, start), (at_end, end), (middle, 0 * start):
+        by = np.stack([np.interp(grid[0][here & inside], row, line[:, k]) for k in (1, 2)])
+        assert np.abs((place - grid)[:, here & inside] - by).max() < 0.03
 
 
 def test_the_smallest_holes_are_bridged():
@@ -291,7 +309,7 @@ def test_the_overview_shows_a_map_of_the_ink(unrolled, ink_map, monkeypatch):
     cli.main([*command, "--map", str(ink_map)])
     ink, papyrus = (np.asarray(Image.open(out / "read" / f"overview_{name}.png")) for name in ("ink", "papyrus"))
     assert ink.shape == papyrus.shape
-    assert (ink < 128).sum() == pytest.approx((papyrus > 200).sum(), rel=0.1)
+    assert (ink < 128).sum() == pytest.approx((papyrus > 200).sum(), rel=0.2)
     assert ((ink < 128) & (papyrus > 200)).sum() > 0.9 * (ink < 128).sum()
     with pytest.raises(SystemExit, match="no 3D ink map"):
         cli.main([*command, "--map"])

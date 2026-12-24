@@ -3,11 +3,11 @@
 In every slice a winding is traced along the winding field, from the half plane where windings
 begin until it has come around. The rows are laid side by side as they were on the flat sheet.
 Then the whole surface is pulled onto the nearest sheets of the surface prediction, a few voxels
-at most and ever more locally.
+at most and ever more locally. In the end it is laid flat anew as a whole, see `rigid`.
 
-A winding is a grid of points: rows along z, columns along the papyrus, both SPACING voxels
-apart. Papyrus is flat before it is rolled: this grid is the unrolled sheet. Each point is written
-with a confidence, see `confidence`.
+A winding is a grid of points: rows run along the papyrus, columns along the scroll. Papyrus is flat
+before it is rolled: this grid is the unrolled sheet. Each point is written with a confidence, see
+`confidence`.
 
 A whole scroll is worked through in parts of PART rows. The work files of the finished ones
 stay until all are done, so a stopped run goes on where it was.
@@ -23,7 +23,7 @@ import numba as nb
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-from . import confidence, field, store
+from . import confidence, field, rigid, store
 from .contour import SPACING, trace
 from .flatten import lay_flat
 from .inputs import RAYS, facts, write_surface
@@ -68,9 +68,16 @@ def nearest_sheet(mask, points, normals, reach):
     return out
 
 
+def slope(points, axis):
+    """The way from each point of a grid to the next, measured to one side only where the other one has none."""
+    none = np.full_like(np.take(points, [0], axis), np.nan)
+    before, after = (np.diff(points, axis=axis, **{side: none}) for side in ("prepend", "append"))
+    return np.where(np.isnan(before), after, np.where(np.isnan(after), before, (before + after) / 2))
+
+
 def normals(points, sense):
     """Unit normals of the surface, pointing away from the axis."""
-    n = np.cross(np.gradient(points, axis=1), np.gradient(points, axis=0))
+    n = np.cross(slope(points, 1), slope(points, 0))
     n *= (-1 if sense == "CW" else 1) / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
     return n
 
@@ -172,22 +179,24 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
                 f"z {part[0] * SPACING:.0f} to {part[1] * SPACING:.0f}: {len(done) // 3} windings, "
                 f"{on / max(total, 1):.0%} of their points on a predicted sheet"
             )
-    count, area, voxel = 0, 0, scroll.facts.get("voxel_size_um")
-    for w in numbers:
-        points = _assembled([file(p) for p in parts], w)
+
+    def finish(w):
+        points, step = _assembled([file(p) for p in parts], w), every * SPACING
         if points is None:
-            continue
-        points, signs, more = points[..., :3], points[..., 3:], {}
-        if signs.size:
-            there = np.isfinite(points).all(-1)
-            more["confidence"] = np.where(there, confidence.percent(np.nan_to_num(signs), every * SPACING), 0)
-        area += write_surface(
-            folder / FOLDER / f"w{w:03d}", points, f"{scroll.name}_w{w:03d}", every * SPACING, voxel, **more
-        )
-        count += 1
-    log(f"{area:.0f} cm2 of papyrus")
+            return None
+        points, signs = points[..., :3], np.nan_to_num(points[..., 3:])
+        level = confidence.percent(signs, step) if signs.size else np.zeros(points.shape[:2])
+        points, level = rigid.lay_flat(points, step, level[..., None])
+        more = dict(confidence=np.nan_to_num(level[..., 0]).round().astype(np.uint8)) if signs.size else {}
+        name = f"w{w:03d}"
+        return write_surface(folder / FOLDER / name, points, f"{scroll.name}_{name}", step, voxel, **more)
+
+    voxel = scroll.facts.get("voxel_size_um")
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        areas = [area for area in pool.map(finish, numbers) if area is not None]
+    log(f"{sum(areas):.0f} cm2 of papyrus")
     shutil.rmtree(work)
-    return count
+    return len(areas)
 
 
 def _work_folder(folder, settings):

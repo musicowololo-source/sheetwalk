@@ -16,6 +16,9 @@ on:
       counted:
         description: Number of an earlier run whose counts are to be unrolled (empty to count now)
         default: ""
+      unrolled:
+        description: Numbers of earlier runs whose windings are only laid flat anew and judged (empty to unroll now)
+        default: ""
 
 permissions:
   contents: read
@@ -30,7 +33,7 @@ env:
 
 jobs:
   count:
-    if: ${{ !inputs.counted }}
+    if: ${{ !inputs.counted && !inputs.unrolled }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
@@ -74,12 +77,14 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install .
-      - uses: actions/download-artifact@v8
+      - if: ${{ !inputs.unrolled }}
+        uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.scroll }}-count
           run-id: ${{ inputs.counted || github.run_id }}
           github-token: ${{ github.token }}
-      - run: tar -xJf "$NAME-count.tar.xz"
+      - if: ${{ !inputs.unrolled }}
+        run: tar -xJf "$NAME-count.tar.xz"
       - if: inputs.counted
         run: |
           echo "::notice title=$NAME, numbers::$(python bench/renumber.py "$NAME")"
@@ -90,7 +95,19 @@ jobs:
           name: ${{ matrix.scroll }}-count
           path: ${{ matrix.scroll }}-count.tar.xz
           compression-level: 0
-      - run: |
+      - if: inputs.unrolled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.unrolled }}
+        run: |
+          for part in count windings; do
+            for run in $RUNS; do gh run download "$run" -n "$NAME-$part" && break; done
+            tar -xJf "$NAME-$part.tar.xz"
+          done
+          echo "::notice title=$NAME, scale before::$(python bench/flatten.py "$NAME" | tr '\n' '|')"
+          python bench/flatten.py "$NAME" --again | tee unroll.txt
+      - if: ${{ !inputs.unrolled }}
+        run: |
           sheetwalk unroll "$NAME" "$NAME" ${Z:+--z $Z} 2>&1 | tee unroll.txt || {
             python -c "t = open('unroll.txt').read()[-3500:]; print('::error title=$NAME::' + t.replace('%', '%25').replace('\n', '%0A'))"
             exit 1
@@ -114,6 +131,10 @@ jobs:
         with:
           name: ${{ matrix.scroll }}-overview
           path: ${{ matrix.scroll }}/read/overview_papyrus.png
+      - name: Are the windings true to scale?
+        run: |
+          python bench/flatten.py "$NAME" | tee scale.txt
+          echo "::notice title=$NAME, scale::$(tr '\n' '|' < scale.txt)"
       - name: Do the windings lie on the predicted sheets?
         run: |
           python bench/cover.py "$NAME" "$NAME" | tee cover.txt
@@ -122,7 +143,13 @@ jobs:
         continue-on-error: true
         run: |
           python bench/surfaces.py "$NAME" "$NAME" --segments | tee segments.txt
-          echo "::notice title=$NAME, segments::$(grep -E '^(all|near|of those|left|[0-9]+ surfaces)' segments.txt | tr '\n' '|')"
+          echo "::notice title=$NAME, segments::$(grep -E '^(all|these|left|[0-9]+ surfaces| +(by chance|of those))' segments.txt | tr '\n' '|')"
+      - name: And on the patches of ATLAS-15k, where there are any?
+        continue-on-error: true
+        run: |
+          pip install pyarrow
+          python bench/atlas.py "$NAME" "$NAME" | tee atlas.txt
+          echo "::notice title=$NAME, ATLAS-15k::$(tr '\n' '|' < atlas.txt)"
       - name: And on what people have traced on PHerc. Paris 4?
         if: matrix.scroll == 'PHercParis4'
         continue-on-error: true

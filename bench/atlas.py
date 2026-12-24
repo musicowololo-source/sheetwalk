@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from surfaces import THICK, Unrolled
+from surfaces import THICK, Unrolled, elsewhere
 
 from sheetwalk import volumes
 from sheetwalk.inputs import facts
@@ -127,27 +127,32 @@ def main():
     args = parser.parse_args()
 
     found = list(patches(args.scroll))
+    if not found:
+        print(f"{args.scroll}: no patches")
+        return
     points, number = into_ours(args.scroll, np.concatenate(found)), np.repeat(np.arange(len(found)), [*map(len, found)])
     axis, sense = volumes.Axis.read(args.out / "umbilicus.json"), facts(args.out)["spiral_outward_sense"]
-    away, winding, sure = lookup(args.out, points, axis, sense)
-    on, same = judge(number, away, winding, True)
     print(f"{args.scroll}: {len(found)} patches, {len(points)} points")
-    print(f"  {on.mean():.1%} have a winding within {THICK:.0f} voxels, {np.isfinite(away).mean():.1%} within 20")
-    print(f"  {same[on].mean():.1%} of these have the winding of their patch")
-    print(
-        f"  {same[on & (sure >= SURE)].mean():.1%} where the confidence is {SURE} % or more, {(sure[on] >= SURE).mean():.1%}"
-    )
+    for name, places in (("", points), ("by chance", elsewhere(points, number))):
+        away, winding, sure = lookup(args.out, places, axis, sense)
+        on, same = judge(number, away, winding, True)
+        firm = on & (sure >= SURE)
+        print(name)
+        print(f"  {on.mean():.1%} have a winding within {THICK:.0f} voxels, {np.isfinite(away).mean():.1%} within 20")
+        print(f"  {same[on].mean():.1%} of these have the winding of their patch")
+        print(f"  {same[firm].mean():.1%} where the confidence is {SURE} % or more, {firm.sum() / on.sum():.1%}")
     if args.beside:
-        theirs = lookup(args.beside, points, axis, sense)
-        both = np.isfinite(away) & np.isfinite(theirs[0])
+        both = np.isfinite(lookup(args.out, points, axis, sense)[0]) & np.isfinite(
+            lookup(args.beside, points, axis, sense)[0]
+        )
         print(
             f"where both have a winding within 20 voxels: {len(np.unique(number[both]))} patches, {both.sum()} points"
         )
-        for name, (far, turn) in (("ours", (away, winding)), ("theirs", theirs[:2])):
-            on, same = judge(number, far, turn, both)
-            print(
-                f"  {name:6s} {on.sum() / both.sum():.1%} within 4 voxels, {same[on].mean():.1%} of these on one winding"
-            )
+        points, number = points[both], number[both]
+        for name, folder in (("ours", args.out), ("theirs", args.beside)):
+            for places, how in ((points, name), (elsewhere(points, number), "  by chance")):
+                on, same = judge(number, *lookup(folder, places, axis, sense)[:2], True)
+                print(f"  {how:12s} {on.mean():.1%} within 4 voxels, {same[on].mean():.1%} of these on one winding")
 
 
 if __name__ == "__main__":
