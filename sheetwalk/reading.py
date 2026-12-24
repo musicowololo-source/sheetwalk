@@ -253,16 +253,18 @@ def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
     names, reaches = list(drawn[parts[0].number]), [reach(part) for part in parts]
     low, high = np.min([first for first, _ in reaches], 0), np.max([end for _, end in reaches], 0)
     height, wide = np.ceil((high - low) * size).astype(int)
-    strips, total = np.zeros((len(names), height, wide), np.float32), np.zeros((height, wide), np.float32)
+    # the last one tells how much light falls on a place; half a number is exact enough, and saves memory
+    *strips, total = np.zeros((len(names) + 1, height, wide), np.float16)
     for part, (corner, _) in zip(parts, reaches):
         there, grid = part.there, moved(part)
         ends = np.stack([there.argmax(1), there.shape[1] - 1 - there[:, ::-1].argmax(1)], 1)
         square = np.pad(there[:-1, :-1] & there[1:, :-1] & there[:-1, 1:] & there[1:, 1:], ((0, 1), (0, 1)))
         begin, stop = np.ceil((corner - low) * size), np.floor((corner - low + grid.shape[1:] - 1) * size) + 1
         rows, columns = (slice(int(a), int(b)) for a, b in zip(begin, stop))
-        raw = [upright(picture, sense) for picture in drawn.pop(part.number).values()]
-        for picture, strip in zip([*raw, np.broadcast_to(np.float32(1), raw[0].shape)], [*strips, total]):
-            _lay(picture, square, ends, grid, begin / size - (corner - low), size, strip[rows, columns])
+        raw = [upright(picture, sense).astype(np.float32) for picture in drawn.pop(part.number).values()]
+        for picture, strip in zip([*raw, np.ones_like(raw[0])], [*strips, total]):
+            place = strip[rows, columns]
+            place += _laid(picture, square, ends, grid, begin / size - (corner - low), size, *place.shape)
     rows, columns = (slice(n[0], n[-1] + 1) for n in (np.flatnonzero((total > 0).any(axis)) for axis in (1, 0)))
     for name, strip in zip(names, strips):  # in place, for the sake of memory
         np.divide(strip, total, out=strip, where=total > 0)
@@ -327,13 +329,14 @@ def moved(part):
 
 
 @nb.njit(parallel=True, cache=True)
-def _lay(picture, square, ends, grid, offset, size, strip):
-    """Add a picture of a winding to a strip, with less weight near both of its ends.
+def _laid(picture, square, ends, grid, offset, size, height, width):
+    """A part of a strip with nothing but the picture of one winding on it, with less weight near both of its ends.
 
     square: whether there is papyrus between a point and the next ones; ends: the first and last column of every row
-    grid: see `moved`; offset: where on it the first pixel of the strip lies; size: pixels from one point to the next
+    grid: see `moved`; offset: where on it the first pixel of the part lies; size: pixels from one point to the next
     """
-    for i in nb.prange(strip.shape[0]):
+    strip = np.zeros((height, width), np.float32)
+    for i in nb.prange(height):
         r = min(int(i / size + offset[0]), grid.shape[1] - 2)
         v = i / size + offset[0] - r
         for j in range(strip.shape[1]):
@@ -350,6 +353,7 @@ def _lay(picture, square, ends, grid, offset, size, strip):
                 for q in range(int(x), min(int(x) + 2, picture.shape[1])):
                     if square[int(p / size), int(q / size)]:
                         strip[i, j] += light * (1 - abs(y - p)) * (1 - abs(x - q)) * picture[p, q]
+    return strip
 
 
 def overview(scroll, folder, windings=None, join=False, files=None, ink_map=None, pixel=None):
@@ -367,7 +371,7 @@ def overview(scroll, folder, windings=None, join=False, files=None, ink_map=None
     pixel, drawn = pixel or step, {}
     for number, parts in pictures(scroll, folder, None, windings, None, ink_map, pixel):
         others = {name: opened(file(number), parts["papyrus"].shape) for name, file in (files or {}).items()}
-        drawn[number] = parts | others
+        drawn[number] = {name: picture.astype(np.float16) for name, picture in (parts | others).items()}
     names = list(next(iter(drawn.values())))
     if join:
         sheets = joined(scroll, folder, drawn, pixel=pixel)
@@ -376,7 +380,7 @@ def overview(scroll, folder, windings=None, join=False, files=None, ink_map=None
         above = {n: round((low[n] - begin) * step / pixel) for n in drawn}
         end = max(above[n] + len(parts["papyrus"]) for n, parts in drawn.items())
         wide, left = sum(parts["papyrus"].shape[1] + GAP for parts in drawn.values()), 0
-        sheets = {name: np.full((end, wide), BLANK.get(name, 1), np.float32) for name in names}
+        sheets = {name: np.full((end, wide), BLANK.get(name, 1), np.float16) for name in names}
         for n in list(drawn):
             for name, picture in drawn.pop(n).items():
                 picture, sheet = upright(picture, sense), sheets[name]
