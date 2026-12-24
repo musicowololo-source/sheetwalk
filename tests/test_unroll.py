@@ -190,11 +190,12 @@ def test_a_seam_is_found_where_the_grids_lie_aslant(unrolled):
 
 
 def test_what_is_moved_on_the_strip_is_found_again():
-    points, row = np.zeros((60, 200, 3)), np.arange(60)
+    row, at = np.arange(60), np.array([7.0, 400.0])
     start = np.stack([0 * row + 3, 0.5 * np.sin(row / 9), 2 * np.cos(row / 7)], 1)
     end = np.stack([0 * row + 195, 0.5 * np.cos(row / 8), 0.05 * row], 1)
-    grid, corner = reading.moved(reading.Strip(1, points, np.array([7.0, 400.0]), start, end))
-    place = np.indices(grid.shape[1:]) + corner[:, None, None] - np.array([7.0, 400.0])[:, None, None]
+    part = reading.Strip(1, np.ones((60, 200), bool), at, start, end)
+    grid = reading.moved(part)
+    place = np.indices(grid.shape[1:]) + (reading.reach(part)[0] - at)[:, None, None]
     at_start, at_end, middle = grid[1] < 5, (grid[1] > 194.9) & (grid[1] < 195.1), np.abs(grid[1] - 99) < 0.2
     inside = (grid[0] >= 0) & (grid[0] <= 59)
     for here, line in (at_start, start), (at_end, end), (middle, 0 * start):

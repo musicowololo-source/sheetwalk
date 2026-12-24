@@ -35,7 +35,7 @@ PAGE = (244, 226, 190), (150, 118, 78), (28, 22, 18)  # colours of bright and da
 LIT, MIDDLE, FAINT, FULL, DARKEST = 16, 0.62, 0.85, 0.15, 0.88  # its light: coarseness, mean; ink: from and to, cover
 COARSER, GAP, SHAPE = 3, 8, 1.5  # overview: most halvings of the scan, pixels between windings, width over height
 REACH = 4  # voxels from a surface within which the ink of a 3D map belongs to it
-Strip = namedtuple("Strip", "number points at start end")  # a winding, its place, and where and how far its ends move
+Strip = namedtuple("Strip", "number there at start end")  # a winding, its place, and where and how far its ends move
 SEAM = 0.1  # the last columns of a winding that lie on the next one as well are among this share of them
 SAME = 3.0  # voxels that two surfaces of one and the same sheet lie apart at most
 TURN, LEAST = (40, 0.2), 0.6  # once around is as far as one winding earlier, give or take so many points or this share
@@ -224,34 +224,35 @@ def joined(scroll, folder, drawn, z_range=None, pixel=PIXEL):
     The last columns of a winding lie on the same papyrus as the first ones of the next. There both are moved
     until they meet, less and less towards the middle of either winding, and the one picture fades into the other.
     """
-    sense, parts, usual = facts(folder)["spiral_outward_sense"], [], None
+    sense, parts, usual, last = facts(folder)["spiral_outward_sense"], [], None, None
     for number, place in places(folder):
         if number in drawn:
             points, step = between(place, z_range)
+            there = np.isfinite(points[..., 0])
             rows, wide = len(points), points.shape[1] / (1 + OVERLAP)
             at, start = np.array([lowest_row(points, step), 0.0]), np.zeros((rows, 3))
             if parts:
-                before, way = parts[-1], None
-                if found := seam(before.points, points, step, usual):
+                before = parts[-1]
+                if found := seam(last, points, step, usual):
                     inner, outer = found
                     way = np.median(inner - outer, 0)
                     usual, aside = way[1], (inner - outer - way) / 2
-                    first = np.isfinite(points[..., 0]).argmax(1)[outer[:, 0].astype(int)]
+                    first = there.argmax(1)[outer[:, 0].astype(int)]
                     start = by_row(outer[:, 0], np.column_stack([first, aside]), rows)
-                    last = np.column_stack([first + inner[:, 1] - outer[:, 1], -aside])
-                    parts[-1] = before._replace(end=by_row(inner[:, 0], last, len(before.points)))
+                    end = np.column_stack([first + inner[:, 1] - outer[:, 1], -aside])
+                    parts[-1] = before._replace(end=by_row(inner[:, 0], end, len(last)))
                 else:
-                    way = at[0] - lowest_row(before.points, step), before.points.shape[1]
+                    way = at[0] - lowest_row(last, step), last.shape[1]
                 at = before.at + way
-            parts.append(Strip(number, points, at, start, start * [1, 0, 0] + [wide, 0, 0]))
+            parts.append(Strip(number, there, at, start, start * [1, 0, 0] + [wide, 0, 0]))
+            last = points
     size = step * scroll.facts["voxel_size_um"] / pixel  # pixels from one point to the next
-    names, grids = list(drawn[parts[0].number]), [moved(part) for part in parts]
-    low = np.min([corner for _, corner in grids], 0)
-    high = np.max([corner + grid.shape[1:] for grid, corner in grids], 0)
+    names, reaches = list(drawn[parts[0].number]), [reach(part) for part in parts]
+    low, high = np.min([first for first, _ in reaches], 0), np.max([end for _, end in reaches], 0)
     height, wide = np.ceil((high - low) * size).astype(int)
     strips, total = np.zeros((len(names), height, wide), np.float32), np.zeros((height, wide), np.float32)
-    for part, (grid, corner) in zip(parts, grids):
-        there = np.isfinite(part.points[..., 0])
+    for part, (corner, _) in zip(parts, reaches):
+        there, grid = part.there, moved(part)
         ends = np.stack([there.argmax(1), there.shape[1] - 1 - there[:, ::-1].argmax(1)], 1)
         square = np.pad(there[:-1, :-1] & there[1:, :-1] & there[:-1, 1:] & there[1:, 1:], ((0, 1), (0, 1)))
         begin, stop = np.ceil((corner - low) * size), np.floor((corner - low + grid.shape[1:] - 1) * size) + 1
@@ -302,21 +303,25 @@ def by_row(row, values, count):
     return gaussian_filter1d(lines, STEADY, axis=0, mode="nearest")
 
 
+def reach(part):
+    """From where to where on the strip a winding is laid, rows and columns."""
+    by = np.stack([0 * part.start[:, 1:], part.start[:, 1:], part.end[:, 1:]])
+    return part.at + np.floor(by.min((0, 1))), part.at + np.ceil(by.max((0, 1))) + part.there.shape
+
+
 def moved(part):
-    """What lies on the strip where a winding is laid: its row and column for every point of a grid there.
-    Also the place of the first point of that grid on the strip."""
-    column, (first, *begin), (last, *end) = np.arange(part.points.shape[1]), *(e.T[..., None] for e in part[-2:])
+    """What comes to lie where a winding is laid: its row and column for every point of a grid there, see `reach`."""
+    column, (first, *begin), (last, *end) = np.arange(part.there.shape[1]), *(e.T[..., None] for e in part[-2:])
     middle, both = (first + last) / 2, OVERLAP * (last - first)  # columns that lie on the winding before as well
     inward = np.clip((middle - column) / np.maximum(middle - first - both, 1), 0, 1)
     outward = np.clip((column - middle) / np.maximum(last - middle, 1), 0, 1)
     by = np.stack([inward * a + outward * b for a, b in zip(begin, end)])
-    low = np.floor(by.min((1, 2)))
-    shape = np.ceil(by.max((1, 2))) + part.points.shape[:2] - low
-    grid = np.indices(shape.astype(int)) + low[:, None, None]
+    low, high = (place - part.at for place in reach(part))
+    grid = np.indices((high - low).astype(int)) + low[:, None, None]
     source = grid
     for _ in range(3):  # how far a place has been moved is known by its old row and column
         source = grid - np.stack([map_coordinates(line, source, order=1, mode="nearest") for line in by])
-    return source, part.at + low
+    return source
 
 
 @nb.njit(parallel=True, cache=True)
