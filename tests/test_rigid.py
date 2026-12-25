@@ -146,3 +146,18 @@ def test_loose_pieces_go_to_where_they_belong(gap):
     back, _ = rigid.lay_flat(away, STEP, None, ways(away), laid=True)
     assert np.abs(np.subtract(back.shape, flat.shape)).max() < 3
     assert np.isfinite(back[..., 0]).sum() == pytest.approx(there.sum(), rel=0.02)
+
+
+def test_a_piece_that_leads_away_from_the_axis_sends_the_others_nowhere():
+    """The largest piece has nearly the same turn all along, so it does not tell how long the way around is."""
+    traced = np.full((160, 260, 3), np.nan)
+    row, column = np.mgrid[:160, :60] * STEP
+    traced[:, :60] = np.stack([row, 3400 + column, 3000 + 0.02 * column], -1)
+    row, turn = np.mgrid[:120, :30] * STEP
+    turn = 3.5 + turn / 1000
+    traced[20:140, 200:230] = np.stack([row + 20 * STEP, 3000 + 1000 * np.sin(turn), 3000 + 1000 * np.cos(turn)], -1)
+    ways = np.arctan2(traced[..., 1] - 3000, traced[..., 2] - 3000) / (2 * np.pi) % 1
+    flat, _ = rigid.lay_flat(traced, STEP, None, ways)
+    there = np.isfinite(flat[..., 0])
+    assert there.sum() == pytest.approx(np.isfinite(traced[..., 0]).sum(), rel=0.05)
+    assert flat.shape[0] < 170 and flat.shape[1] < 500

@@ -39,6 +39,7 @@ PAIRS, MANY = 200, 4000  # nearest neighbours that tell where a loose piece belo
 AROUND = 200.0  # steps that a turn around the axis counts when neighbours are looked for: the next winding is near
 BESIDE = 20.0  # steps to its neighbours up to which they tell the place of a loose piece, or else its turn does
 SECTORS = 64  # of a turn, in which it is known how far along the largest piece it lies
+STEEP = 1.5  # voxels on the flat sheet for one in the scroll, at the most, on the way to a place beside a piece
 ASKEW = 0.25  # radians by which a loose piece may lean to the side more than the largest one does
 ENDS, NEXT = 0.1, 6.0  # the way around: share of a winding at either end that is looked at, steps to the sheet on top
 ENOUGH = 0.25  # share of the rows in which the two ends have to lie on each other
@@ -313,22 +314,30 @@ def _beyond(points, place, shape, at, to):
         sides.append(slope(three, 0)[1])
     three, flat = np.split(np.stack(sides, 1), [3], -1)
     share = np.linalg.pinv(np.nan_to_num(three @ three.swapaxes(1, 2))) @ (three @ (to - points[at])[..., None])
-    return (share.swapaxes(1, 2) @ flat)[:, 0]
+    way, far = (share.swapaxes(1, 2) @ flat)[:, 0], np.linalg.norm(to - points[at], axis=1)
+    # where the sheet is crumpled at that place its two directions can be nearly the same, and lead anywhere
+    return way * np.minimum(1, STEEP * far / np.maximum(np.linalg.norm(way, axis=1), 1e-9))[:, None]
 
 
-def _by_turn(place, height, on):
-    """Tells where on the flat sheet points belong by their height in the scroll and their turn, as on the piece given."""
+def _by_turn(place, height, on, longest):
+    """Tells where on the flat sheet points belong by their height in the scroll and their turn, as on the piece given.
+
+    longest: voxels that a turn around the axis can be long at the most. A small piece tells little about a whole turn,
+             or about how a sheet leans, so what it says is taken only as far as it is possible
+    """
     order = np.argsort(on)
     begin = np.unique(np.floor(on[order] * SECTORS), return_index=True)[1][1:]
     turn, along = (np.array([np.median(part) for part in np.split(a[order], begin)]) for a in (on, place[:, 0]))
-    whole = np.polyfit(on, place[:, 0], 1)[0]
+    whole = np.clip(np.polyfit(on, place[:, 0], 1)[0], -longest, longest)
     turn = np.concatenate([[turn[0] - 1], turn, [turn[-1] + 1]])
     along = np.concatenate([[along[0] - whole], along, [along[-1] + whole]])
-    lean = np.linalg.lstsq(np.column_stack([height, place[:, 0], np.ones(len(on))]), place[:, 1], rcond=None)[0]
+    known = np.column_stack([height, place[:, 0]])
+    middle, level = known.mean(0), place[:, 1].mean()
+    lean = np.linalg.lstsq(known - middle, place[:, 1] - level, rcond=None)[0].clip(-STEEP, STEEP)
 
     def belongs(height, on):
         x = np.interp(on, turn, along)
-        return np.stack([x, np.column_stack([height, x, np.ones(len(x))]) @ lean], 1)
+        return np.stack([x, level + (np.column_stack([height, x]) - middle) @ lean], 1)
 
     return belongs
 
@@ -352,7 +361,8 @@ def gathered(place, points, turn, corners, step):
     for part in parts:
         keep[part] = True
         on[part] -= np.floor(np.median(on[part]))
-    belongs = _by_turn(place[parts[0]], points[parts[0], 0], on[parts[0]])
+    longest = 2 * np.ptp(points[used, 1:], 0).sum()  # around the box that holds the winding
+    belongs = _by_turn(place[parts[0]], points[parts[0], 0], on[parts[0]], longest)
     rises = [_slope(corners[first[corners[:, 0]] == first[part[0]]], place, points[:, 0]) @ [1, 1j] for part in parts]
     for part, rise in zip(parts, rises):
         near = np.column_stack([points[part], on[part] * AROUND * step])
