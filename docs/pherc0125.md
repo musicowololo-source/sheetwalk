@@ -3,8 +3,8 @@
 **On eight neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, public ink detectors show lines, and at
 three places, on windings 44, 45 and 46, shapes of Greek letters. Four detectors by three authors draw the same shapes, one of
 them although it sees only 1.2 mm of papyrus at a time, less than half a letter. On the three windings that were read down to 17
-cm the ink stands in columns, one line every 5.2 to 5.3 mm. We are no papyrologists and give no reading. We know of no published reading of this
-scroll (25 December 2026). An AI (Claude, by Anthropic) made the pictures, the tests and this page.**
+cm the ink stands in columns, one line every 5.2 to 5.3 mm. We are no papyrologists and give no reading. We know of no published
+reading of this scroll (25 December 2026). An AI (Claude, by Anthropic) made the pictures, the tests and this page.**
 
 ![Five lines at the head of a column on winding 46: the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_letters.jpg)
 
@@ -26,9 +26,9 @@ pieces of PHerc. 0139, not here.*
 
 ![Five lines at the right edge of winding 45: the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_right.jpg)
 
-*Five lines at the right edge of the next winding, 45, by the same four detectors, the controls by the first two: 10.0 to 12.4 cm
-from its left edge and 11.9 to 15.0 cm from the upper one; the middle lies at z 7,747, y 4,691, x 5,725. The lines begin one below
-the other, with little ink to the left of them.*
+*Five lines at the right edge of the next winding, 45, by the same four detectors: 10.0 to 12.4 cm from its left edge and 11.9 to
+15.0 cm from the upper one; the middle lies at z 7,747, y 4,691, x 5,725. The lines begin one below the other, with little ink to
+the left of them.*
 
 ![Ten lines of a column on winding 44: the mean of three ink detectors, the papyrus, each detector alone, and the controls](pherc0125_lines.jpg)
 
@@ -79,9 +79,10 @@ checked.
   | [ink_9um](https://huggingface.co/scrollprize/ink_9um), two networks | the team | 1.2 mm | **0.43** and **0.46** | 0.14 | 0.21 and 0.18 |
   | [V8](https://huggingface.co/YoussefMoNader/ink-8um-v8in), 1.8 cm of two lines | Youssef Nader | 0.6 mm | **0.53** | 0.24 | |
 
-  On the five lines of winding 45 the first four correlate with each other with 0.66 to 0.82, moved 0.27 at most, on the ten
-  lines of winding 44 the first three with 0.72 to 0.79, moved 0.20 at most, and on the whole column there Argus V3 and Reader
-  V4 with 0.72, moved 0.13 at most. So the shapes are in the scan, and not in one network.
+  On the five lines of winding 45 the first four correlate with each other with 0.66 to 0.82, moved 0.27 at most, and each with
+  its own control with 0.11 to 0.28. On the ten lines of winding 44 the first three correlate with 0.72 to 0.79, moved 0.20 at
+  most, and on the whole column there Argus V3 and Reader V4 with 0.72, moved 0.13 at most. So the shapes are in the scan, and
+  not in one network.
 - **What that does not prove.** The networks have much in common: Argus V3 goes on from an earlier Reader, and all of them
   learned partly from the same scrolls and labels, by what their authors write none from this one. Detectors agree on bare
   papyrus too, on the controls of the first picture Argus V3 and Reader V4 with 0.78. That it is ink say the controls: they
