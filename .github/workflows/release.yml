@@ -1,9 +1,10 @@
 name: Release the scrolls
 
-# Started by hand, this takes the files of finished runs of "Unroll whole scrolls", draws every scroll
-# as one sheet, and puts it all into the draft of a release, which only we see. Started again it adds
-# more scrolls, puts new files in the place of old ones, or takes the files of a scroll out. Once
-# somebody has looked at all of them, starting it with `publish` makes that draft public as it is.
+# Started by hand, this takes the files of finished runs of "Unroll whole scrolls", certifies the
+# numbers, draws every scroll as one sheet, and puts it all into the draft of a release, which only we
+# see. Started again it adds more scrolls, puts new files in the place of old ones, or takes the files
+# of a scroll out. With `rehearse` it only makes the files and touches no release. Once somebody has
+# looked at all of them, starting it with `publish` makes that draft public as it is.
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +20,10 @@ on:
       drop:
         description: Names of scrolls whose files are to leave the draft, as a JSON list
         default: "[]"
+      rehearse:
+        description: Make the files, but put nothing into a release
+        type: boolean
+        default: false
       publish:
         description: Make the draft public
         type: boolean
@@ -35,6 +40,7 @@ env:
   GH_TOKEN: ${{ github.token }}
   RUNS: ${{ inputs.runs }}
   TAG: ${{ inputs.tag }}
+  XZ_OPT: -T0 -3
 
 jobs:
   sheet:
@@ -60,6 +66,20 @@ jobs:
             for run in $RUNS; do gh run download "$run" -n "$NAME-$part" && break; done
             tar -xJf "$NAME-$part.tar.xz"
           done
+      - name: Certify the numbers, and pack both archives again with what is new
+        run: |
+          python bench/describe.py "$NAME"
+          sheetwalk certify "$NAME" "$NAME" | tee certify.txt
+          echo "::notice title=$NAME, certificate::$(tail -n 2 certify.txt | tr '\n' '|')"
+          tar -cJf "$NAME-windings.tar.xz" "$NAME/windings"
+          tar -cJf "$NAME-count.tar.xz" --exclude="$NAME/windings" "$NAME"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.scroll }}-certified
+          path: |
+            ${{ matrix.scroll }}-windings.tar.xz
+            ${{ matrix.scroll }}-count.tar.xz
+          compression-level: 0
       - name: Draw it as one sheet, with its text where there is a 3D ink map
         timeout-minutes: 12
         continue-on-error: true  # a scroll without its picture is better than none
@@ -79,6 +99,7 @@ jobs:
           compression-level: 0
 
   draft:
+    if: ${{ !inputs.rehearse }}
     needs: sheet
     runs-on: ubuntu-24.04
     permissions:
@@ -88,15 +109,15 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: "*-sheet"
+          pattern: "*-{sheet,certified}"
           path: files
           merge-multiple: true
       - env:
           SCROLLS: ${{ inputs.scrolls }}
         run: |
-          for file in $(jq -r '.[] + ("-count", "-windings", "-patches")' <<< "$SCROLLS"); do
-            for run in $RUNS; do gh run download "$run" -n "$file" -D files && break; done
-            test -s "files/$file.tar.xz"
+          for scroll in $(jq -r '.[]' <<< "$SCROLLS"); do
+            for run in $RUNS; do gh run download "$run" -n "$scroll-patches" -D files && break; done
+            for part in count windings patches; do test -s "files/$scroll-$part.tar.xz"; done
           done
       - name: Begin the draft, or put the files into the one there is
         env:
