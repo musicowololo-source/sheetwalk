@@ -21,7 +21,8 @@ tick of the control does.*
 ![The upper 4 cm of windings 49 to 42 from end to end: the ink on the left, the control on the right](pherc0125_edge.jpg)
 
 *The upper 4.2 cm of windings 49 to 42 from end to end, the outermost above, in the order in which the scroll unrolls: 1.1 m
-of the scroll, with 274 cm² of papyrus. On the left the ink, on the right the control. Grey: no papyrus, or not read.*
+of the scroll, with 262 cm² of papyrus. On the left the ink, on the right the control. Grey: no papyrus, or not read. [The
+same eight pieces as surfaces for VC3D](pherc0125_edge.tar.xz), upright as here, 5 MB.*
 
 ## Could it be chance?
 
