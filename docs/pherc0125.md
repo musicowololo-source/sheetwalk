@@ -1,9 +1,9 @@
 # PHerc. 0125: lines with shapes of Greek letters
 
-**On eight neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, public ink detectors show lines, and in
-some of them shapes of Greek letters. Four detectors by three authors draw the same shapes, one of them although it sees only
-1.2 mm of papyrus at a time, less than half a letter. On the three windings that were read down to 17 cm the ink stands in
-columns, one line every 5.2 to 5.3 mm. We are no papyrologists and give no reading. We know of no published reading of this
+**On eight neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, public ink detectors show lines, and at
+three places, on windings 44, 45 and 46, shapes of Greek letters. Four detectors by three authors draw the same shapes, one of
+them although it sees only 1.2 mm of papyrus at a time, less than half a letter. On the three windings that were read down to 17
+cm the ink stands in columns, one line every 5.2 to 5.3 mm. We are no papyrologists and give no reading. We know of no published reading of this
 scroll (25 December 2026). An AI (Claude, by Anthropic) made the pictures, the tests and this page.**
 
 ![Five lines at the head of a column on winding 46: the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_letters.jpg)
@@ -23,6 +23,12 @@ the pictures.*
 PHerc. 211 and one of the two behind [those of PHerc. 1545](https://github.com/GreenTomato5/First-Letters-PHerc1545), sees 1.2
 mm at a time, the square below the pictures: less than half a letter. Which layer it wants first we found out on labelled
 pieces of PHerc. 0139, not here.*
+
+![Five lines at the right edge of winding 45: the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_right.jpg)
+
+*Five lines at the right edge of the next winding, 45, by the same four detectors, the controls by the first two: 10.0 to 12.4 cm
+from its left edge and 11.9 to 15.0 cm from the upper one; the middle lies at z 7,747, y 4,691, x 5,725. The lines begin one below
+the other, with little ink to the left of them.*
 
 ![Ten lines of a column on winding 44: the mean of three ink detectors, the papyrus, each detector alone, and the controls](pherc0125_lines.jpg)
 
@@ -45,15 +51,15 @@ Grey: no papyrus, or not read. [The same eight pieces as surfaces for VC3D](pher
 
 [InkTab](https://pifulicaa.github.io/inktab/) by [pifulicaa](https://github.com/pifulicaa/inktab) runs the first three of
 these detectors in Chrome or Edge on your own graphics card, with nothing to install. Choose *tifxyz from links*, paste the
-line below and press *Find ink*: it is a [folder](browser) with the five lines of winding 46 and the ten of winding 44 as two
-small surfaces in the scan of 23 December, upright as above. InkTab reads each of them a second time with the layers in
+line below and press *Find ink*: it is a [folder](browser) with the five lines of winding 46, the five of winding 45 and the ten of
+winding 44 as three small surfaces in the scan of 23 December, upright as above. InkTab reads each of them a second time with the layers in
 reverse order.
 
 ```
 https://github.com/musicowololo-source/sheetwalk/tree/main/docs/browser
 ```
 
-We have no graphics card and have not run InkTab ourselves. That the two surfaces hold the papyrus of our pictures we have
+We have no graphics card and have not run InkTab ourselves. That the three surfaces hold the papyrus of our pictures we have
 checked.
 
 ## Could it be chance?
@@ -73,8 +79,9 @@ checked.
   | [ink_9um](https://huggingface.co/scrollprize/ink_9um), two networks | the team | 1.2 mm | **0.43** and **0.46** | 0.14 | 0.21 and 0.18 |
   | [V8](https://huggingface.co/YoussefMoNader/ink-8um-v8in), 1.8 cm of two lines | Youssef Nader | 0.6 mm | **0.53** | 0.24 | |
 
-  On the ten lines of winding 44 the first three correlate with 0.72 to 0.79, moved 0.20 at most, and on the whole column
-  there Argus V3 and Reader V4 with 0.72, moved 0.13 at most. So the shapes are in the scan, and not in one network.
+  On the five lines of winding 45 the first four correlate with each other with 0.66 to 0.82, moved 0.27 at most, on the ten
+  lines of winding 44 the first three with 0.72 to 0.79, moved 0.20 at most, and on the whole column there Argus V3 and Reader
+  V4 with 0.72, moved 0.13 at most. So the shapes are in the scan, and not in one network.
 - **What that does not prove.** The networks have much in common: Argus V3 goes on from an earlier Reader, and all of them
   learned partly from the same scrolls and labels, by what their authors write none from this one. Detectors agree on bare
   papyrus too, on the controls of the first picture Argus V3 and Reader V4 with 0.78. That it is ink say the controls: they
@@ -111,8 +118,10 @@ gave in 1,000 trials in which the rows were cut into pieces of 3 to 5 mm and put
 | winding 45 | 9 to 13 | **39 %** | 25 % | 5.23 |
 | winding 46 | 7 to 11 | **31 %** | 22 % | 5.32 |
 | left column of winding 44 by Reader V4 | 1 to 5 | **38 %** | 22 % | 5.23 |
+| right column of winding 45 by Reader V4 | 9 to 13 | **30 %** | 22 % | 5.26 |
 
-The controls reach 17, 18 and 24 %, by chance 22, 23 and 28 % at most, and that of Reader V4 12 %. With pieces of 3 cm the
+The controls reach 17, 18 and 24 %, by chance 22, 23 and 28 % at most. Reader V4 was asked at two places only, those where Argus
+V3 shows the lines best, and its chance is the one there; its controls reach 12 and 16 %. With pieces of 3 cm the
 lines stand out at the same four places, with pieces of 5 cm at the first, the third and the fourth. Lines that bend, as
 those in the left half of winding 46 seem to, this test does not find.
 
@@ -159,7 +168,8 @@ python bench/ink_rows.py PHerc0125 44 45 46
 python bench/ink_rows.py PHerc0125 42 43 44 45 46 47 48 49 --from 8 --to 42 --least 25 --shift 0 --pool
 ```
 
-The pictures and the table were made with tiles of 512 pixels, `read` takes 256, as Argus V3 was trained. Of Reader V5 `read`
+The pictures and the table were made with tiles of 512 pixels, `read` takes 256, as Argus V3 was trained; with `--patch 640` it
+takes half the time. Of Reader V5 `read`
 runs the 3D part alone; its picture of the five lines correlates with that of the complete one, which we ran apart, with
 0.95. Studio looked at a new place every 80 pixels, `read` takes 64. We have run the first of these commands on the files of
 the release, 17 minutes on four processor cores: its ink correlates with that of the picture of the five lines with 0.87, and

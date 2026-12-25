@@ -130,9 +130,10 @@ same detector with the layers in reverse order (`--control`).*
 
 `--ink` uses [Argus V3](https://huggingface.co/ruiconte/argus-v3). It reads a square centimetre in 10 seconds on four
 processor cores that know bfloat16 (AVX-512 or AMX), and in 38 seconds on the older ones that GitHub lends out.
-`--stride 192` saves up to half of that and shows nearly the same. Neighbouring windings share most of what has to be
-fetched from the scan, so give `read` many of them at once: one whole winding of PHerc. Paris 4 needs about 30 GB, four
-of them together 42 GB.
+`--patch 640` takes half the time and draws nearly the same: the two pictures of a strip of PHerc. 0125, 6 mm high, correlate
+with 0.89, and where people have marked the ink, on segment w058 of PHerc. 1447, the average precision is 0.74 with both.
+Neighbouring windings share most of what has to be fetched from the scan, so give `read` many of them at once: one whole
+winding of PHerc. Paris 4 needs about 30 GB, four of them together 42 GB.
 
 `--detector reader-v4` takes [Reader V4](https://huggingface.co/domenicor046/reader-v4) instead, the same network trained
 from scratch, which draws strokes as wide as the pen and is as fast. `--detector reader-v5` takes the 3D part of [Reader

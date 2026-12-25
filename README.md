@@ -50,8 +50,9 @@ came out before this scan did, and none names this scroll among those that it le
 PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (25 December 2026).
 Along the upper edge of windings 42 to 49 Argus V3 and Reader V4 show lines, a little more than 5 mm apart. [Three windings
 read down to 17 cm](docs/pherc0125_across.jpg) show whole columns of them, at four places more than chance gives anywhere, and
-none with the layers reversed. In the clearest, on winding 44, [ten lines in a row](docs/pherc0125_lines.jpg) have shapes of
-Greek letters. We are no papyrologists and give no reading. [The other pictures, the controls, and what all this does not
+none with the layers reversed. Shapes of Greek letters stand in the five lines above, in [ten lines in a
+row](docs/pherc0125_lines.jpg) on winding 44, and in [five more](docs/pherc0125_right.jpg) at the right edge of winding 45, where
+the same four detectors agree. We are no papyrologists and give no reading. [The other pictures, the controls, and what all this does not
 show](docs/pherc0125.md).
 
 ## Get the windings
@@ -378,10 +379,11 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
   processor cores: it cuts the predicted sheets into small pieces, numbers them with minimum cuts, solves again with disturbed
   evidence to see which numbers hold, and writes lines for the spiral fit and a surface for every turn, in slabs. PHerc.
   Paris 4, 0125, 1447 and a part of PHerc. 0139 are done.
-- [voluta-paris4](https://github.com/AndreasHad04/voluta-paris4) by Andreas Hadjinicolaou, 130 turns of PHerc. Paris 4 to
+- [voluta-paris4](https://github.com/AndreasHad04/voluta-paris4) by Andreas Hadjinicolaou, 133 turns of PHerc. Paris 4 to
   open in a browser, and [scrollturns](https://github.com/NikhilGogu/scrollturns) by NikhilGogu, all of PHerc. 0332 and 1667
   and most of Paris 4, both came out on 25 December. They number whole scrolls with the team's winding model of December, and
-  [have measured sheetwalk](#how-right-is-it) beside their own.
+  [have measured sheetwalk](#how-right-is-it) beside their own. From the same day and the same author as the first is
+  [voluta-pherc1451](https://github.com/AndreasHad04/voluta-pherc1451), 82 turns of PHerc. 1451 with ink.
 - [vesuvius-wraps](https://github.com/axquiles/vesuvius-wraps) by axquiles, of 25 December too, numbers every line of the
   surface prediction in one solution for all, finds out by itself which way the scroll is wound, and shows where published
   surfaces change sheets. From its numbers alone it also writes the store of winding crossings for a spiral fit; a fit with

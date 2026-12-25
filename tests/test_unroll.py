@@ -579,6 +579,10 @@ def test_ink_is_put_together_from_patches():
     level = (1 / (1 + np.exp(-0.2)) - ink.BLANK) / (ink.FULL - ink.BLANK)
     assert out.shape == (600, 840)
     assert np.abs(out[:, :400] - level).max() < 1e-2 and (out[:, 660:] == 0).all()
+    larger = Flat()
+    larger.patch = 640
+    stack[:, :, 100:] = 0  # that is little for such a patch, but enough for an ordinary one
+    assert np.abs(ink.read(larger, stack)[:, :100] - level).max() < 1e-2
     network = ink.Network((1, 1, 1, 1, 1, 1)).eval()
     assert network(torch.zeros(2, 1, 17, 128, 128)).shape == (2, 128, 128)
 

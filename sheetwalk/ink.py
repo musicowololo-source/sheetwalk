@@ -237,7 +237,8 @@ def read(network, layers, stride=None, batch=4):
         for x in sorted({*range(0, ends[1], stride), ends[1]})
     ]
     cut = lambda y, x: layers[:, y : y + patch, x : x + patch]
-    corners = [c for c in corners if (cut(*c)[len(layers) // 2] > 0).mean() > FILLED]
+    enough = FILLED * min(patch, type(network).patch) ** 2  # pixels; no more for patches larger than in training
+    corners = [c for c in corners if (cut(*c)[len(layers) // 2] > 0).sum() > enough]
     window = np.maximum(np.outer(np.hanning(inner), np.hanning(inner)), 0.02).astype(np.float32)
     total, weight = np.zeros((2,) + tuple(n + inner for n in ends), np.float32)
     with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16, enabled=short()):

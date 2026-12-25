@@ -108,6 +108,10 @@ def read(args):
         from . import ink  # needs PyTorch, nothing else does
 
         network = ink.load(args.detector)
+        if args.patch:
+            if not isinstance(network, ink.Network) or args.patch % 32:
+                sys.exit("--patch takes a multiple of 32, and only argus-v3 and reader-v4 read patches of any size")
+            network.patch = args.patch
         detectors["ink"] = lambda layers: 1 - ink.read(network, layers, args.stride)
         if args.control:
             detectors["control"] = lambda layers: detectors["ink"](layers[::-1])
@@ -228,6 +232,12 @@ def main(argv=None):
         "--detector",
         default="argus-v3",
         help="argus-v3 (default), reader-v4, reader-v5, studio, or the file or address of other weights for them",
+    )
+    read_.add_argument(
+        "--patch",
+        type=int,
+        metavar="PIXELS",
+        help="edge of the patches that argus-v3 and reader-v4 read (default: 256, as in training; 640 is much faster)",
     )
     read_.add_argument("--stride", type=int, help="pixels between the patches it reads (default: half a patch)")
     read_.set_defaults(run=read)
