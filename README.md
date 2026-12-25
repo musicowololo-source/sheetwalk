@@ -45,7 +45,8 @@ They were trained separately, and neither has learned from this scroll. Nothing 
 
 PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (25 December 2026).
 Along the upper edge of windings 42 to 49 Argus V3 shows lines, a little more than 5 mm apart, and in some of them
-shapes of Greek letters. With the layers in reverse order they are gone. On two of the lines a third detector, which
+shapes of Greek letters. On winding 44 both detectors show [ten such lines in a row](docs/pherc0125_lines.jpg), in a
+column of 15 cm. With the layers in reverse order they are gone. On two of the lines a third detector, which
 sees too little at a time to make up a letter, shows ink in the same places. We are no papyrologists and give no
 reading. [The other pictures, the controls, and what all this does not show](docs/pherc0125.md).
 

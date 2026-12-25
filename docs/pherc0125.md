@@ -14,11 +14,16 @@ Domenico Russo, both as published. PHerc. 0125 is not among the scrolls that the
 scratch, on labels thinned to the middle of the strokes. The ink and the control of a detector have the same greys. Nothing
 is drawn on the pictures. All further pictures are by Argus V3 where they name no other.*
 
-![A column on winding 44 from the upper edge 16 cm down: the papyrus, the ink, the control](pherc0125_column.jpg)
+![Ten lines of a column on winding 44: the ink as two detectors show it, the papyrus, and both controls](pherc0125_lines.jpg)
 
-*Winding 44, 1.5 to 6.3 cm from its left edge, from the upper edge 16 cm down; the middle lies at z 13,078, y 3,338, x 4,251.
-The ticks beside it are 5.25 mm apart. At 21 of the 29 the line stands out from the gaps above and below it more than any
-tick of the control does.*
+*Ten lines of one column on winding 44, 1.6 to 6.0 cm from its left edge and 3.7 to 8.8 cm from the upper one, read in the
+same way; the middle lies at z 15,016, y 3,394, x 4,436.*
+
+![The whole column on winding 44 from the upper edge 16 cm down: the papyrus, the ink and the controls of both detectors](pherc0125_column.jpg)
+
+*The whole column, from the upper edge 16 cm down. The ticks beside it are 5.25 mm apart, and where the first one stands comes
+from Argus V3 alone. At 21 of the 28 its line stands out from the gaps above and below more than at any tick of its control,
+halfway between the ticks at 2 of 27. With Reader V4 it is 23, and 3. Grey: no papyrus, or not read by both.*
 
 ![The upper 4 cm of windings 49 to 42 from end to end: the ink on the left, the control on the right](pherc0125_edge.jpg)
 
@@ -32,11 +37,12 @@ same eight pieces as surfaces for VC3D](pherc0125_edge.tar.xz), upright as here,
   gets them in reverse order: cracks and fibres stay, ink should go. On a piece of PHerc. 0841 where the ink is known, the
   detector then does no better than a coin, [writes its author](https://huggingface.co/ruiconte/argus-v3).
 - **Two detectors draw the same shapes.** On the papyrus of the first picture the ink of Reader V4 correlates with that of
-  Argus V3 with 0.82, moved to 300 other places with 0.22 at most, and with the layers reversed with 0.22. The team's own two
-  detectors ([ink_9um](https://huggingface.co/scrollprize/ink_9um)), which learned from pieces of 1.2 mm, show more noise,
-  and the same ink: 0.43 and 0.46, moved 0.14 at most, reversed 0.06 and 0.12. So the shapes are in the scan, and not in one
-  network. But detectors agree on bare papyrus too, on the two controls above with 0.78: that it is ink say the controls and
-  the next point.
+  Argus V3 with 0.82, moved to 300 other places with 0.22 at most, and with the layers reversed with 0.22. On the whole
+  column of winding 44 it is 0.72, 0.13 and 0.13. The team's own two detectors
+  ([ink_9um](https://huggingface.co/scrollprize/ink_9um)), which learned from pieces of 1.2 mm, show more noise, and on the
+  first picture the same ink: 0.43 and 0.46, moved 0.14 at most, reversed 0.06 and 0.12. So the shapes are in the scan, and
+  not in one network. But detectors agree on bare papyrus too, on the two controls of that picture with 0.78: that it is ink
+  say the controls and the next point.
 - **One that cannot make up a letter shows ink in the same places.** These two see 5 mm at a time, more than a letter.
   [V8](https://huggingface.co/YoussefMoNader/ink-8um-v8in) by Youssef Nader, another network, sees 0.6 mm at a time, a quarter
   of a letter. On 1.8 cm of the third and fourth line of the same picture its ink correlates with that of Argus V3
@@ -73,6 +79,8 @@ already shown us the lines on windings 44 and 45.
 | the same, control | 3.6 % | 3.6 % | 6.56 | 3 | 4 |
 | winding 46 | **6.2 %** | 4.1 % | 5.27 | 4 of 34 | 3 |
 | the same, control, upper 9 cm only | 6.2 % | 6.6 % | 6.08 | 2 | 4 |
+| the column on winding 44 by Reader V4 | **14.8 %** | 5.9 % | 5.23 | **12** of 14 | 3 |
+| the same, control | 3.1 % | 3.7 % | 5.98 | 2 | 3 |
 
 \* in 99 of 100 trials in which the ink was cut into pieces of 3 to 5 mm and put together in another order
 
@@ -80,7 +88,8 @@ So the ink of all three windings repeats at nearly the same distance, more than 
 does. Strip by strip only winding 44 is clear, between 1 and 6 cm from its left edge; on the other two the strips between 9
 and 12 cm come near to it, but hardly more of them agree than chance allows. With the strips cut at three other places it is
 11 to 14 strips on winding 44, 5 on winding 45 and 4 to 8 on winding 46; all together they repeat as much as before, on
-winding 46 twice every 5.45 mm.
+winding 46 twice every 5.45 mm. Reader V4 has read the column on winding 44 only, 1.2 to 6.5 cm from the left edge: wherever
+the cuts lie, 12 of its 14 strips give the same distance, and 2 or 3 of its control.
 
 The part from 8 to 42 mm below the upper edge of the eight windings is too short for single strips. All strips together
 repeat more than in 99 of 100 trials on 6 of the eight windings, with the cuts moved by 0.9, 1.9 and 2.8 mm on 7, 5 and 6.
@@ -110,7 +119,7 @@ own.
 pip install "sheetwalk[ink] @ git+https://github.com/musicowololo-source/sheetwalk" vc-delta3d
 # PHerc0125-windings.tar.xz and PHerc0125-count.tar.xz from the release, unpacked here
 sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900  # the five lines
-sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900 --detector reader-v4
+sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900 --detector reader-v4  # writes over the first
 sheetwalk read PHerc0125 PHerc0125 --windings 42 49 --ink --control --newest --z 16200 20900  # the upper edge
 sheetwalk read PHerc0125 PHerc0125 --windings 44 46 --ink --control --newest  # a night on four processor cores
 python bench/ink_rows.py PHerc0125 44 45 46
