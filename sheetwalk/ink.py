@@ -1,10 +1,12 @@
 """Read ink on an unrolled winding with an open detector for scans of about 9 micrometres.
 
-Two detectors are known by name, others of the same two networks can be given as a file or an address:
+Three detectors are known by name, others of the same two networks can be given as a file or an address:
 
   argus-v3   (https://huggingface.co/ruiconte/argus-v3, MIT) goes on from Reader V3 by Domenico Russo;
              the network is the one of the Vesuvius Challenge team's ink_9um models, written again
              below. 10 seconds for a square centimetre on four processor cores
+  reader-v4  (https://huggingface.co/domenicor046/reader-v4, MIT) by Domenico Russo, the same network
+             trained from scratch on thinner labels: it draws strokes as wide as the pen. As fast
   reader-v5  (https://huggingface.co/domenicor046/reader-v5, CC BY-NC 4.0), also by Domenico Russo; of
              its parts the one that sees the layers as a volume, see volumetric.py. 40 seconds
 
@@ -29,6 +31,7 @@ from .volumes import read_file
 HUB = "https://huggingface.co/"
 KNOWN = {
     "argus-v3": HUB + "ruiconte/argus-v3/resolve/dc8eaad65adda3722a8c57d93fb5cb98811e845b/argus-v3.pth",
+    "reader-v4": HUB + "domenicor046/reader-v4/resolve/56c942feb458384fc0c7848934f67f3c6d393aaf/reader-v4.pth",
     "reader-v5": HUB + "domenicor046/reader-v5/resolve/187f7bd61d9597a01e5e46740da8bcdc55d49b6c/reader-v5.pt",
 }
 PIXEL = 9.4  # um, what they were trained on

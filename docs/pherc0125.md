@@ -1,16 +1,18 @@
 # PHerc. 0125: lines with shapes of Greek letters
 
 **On eight neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, a public ink detector shows lines, and in
-some of them shapes of Greek letters. With the layers in reverse order there are none. We are no papyrologists and give no
-reading. We know of no published reading of this scroll (25 December 2026). An AI (Claude, by Anthropic) made the pictures,
-the tests and this page.**
+some of them shapes of Greek letters. A second one, trained separately, draws the same shapes. With the layers in reverse
+order there are none. We are no papyrologists and give no reading. We know of no published reading of this scroll (25
+December 2026). An AI (Claude, by Anthropic) made the pictures, the tests and this page.**
 
-![Five lines at the head of a column on winding 46: the ink, the papyrus, and the control](pherc0125_letters.jpg)
+![Five lines at the head of a column on winding 46: the ink as two detectors show it, the papyrus, and both controls](pherc0125_letters.jpg)
 
 *Winding 46 as sheetwalk lays it flat, 2.4 to 6.2 cm from its left edge and 0.9 to 4.1 cm from the upper one; the middle lies
-at z 18,649, y 3,054, x 4,300 of the scan 20250821151825. The ink was read in the team's scan of 23 December. It is what
-[Argus V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte shows, as published; PHerc. 0125 is not among the scrolls
-that it learned from. Nothing is drawn on the pictures.*
+at z 18,649, y 3,054, x 4,300 of the scan 20250821151825. The ink was read in the team's scan of 23 December, by [Argus
+V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte and by [Reader V4](https://huggingface.co/domenicor046/reader-v4) by
+Domenico Russo, both as published. PHerc. 0125 is not among the scrolls that they learned from. Reader V4 was trained from
+scratch, on labels thinned to the middle of the strokes. The ink and the control of a detector have the same greys. Nothing
+is drawn on the pictures. All further pictures are by Argus V3 where they name no other.*
 
 ![A column on winding 44 from the upper edge 16 cm down: the papyrus, the ink, the control](pherc0125_column.jpg)
 
@@ -29,11 +31,17 @@ same eight pieces as surfaces for VC3D](pherc0125_edge.tar.xz), upright as here,
 - **What the control is.** The detector gets 17 thin layers of papyrus, always the outermost one first. For the control it
   gets them in reverse order: cracks and fibres stay, ink should go. On a piece of PHerc. 0841 where the ink is known, the
   detector then does no better than a coin, [writes its author](https://huggingface.co/ruiconte/argus-v3).
-- **A second detector shows ink in the same places.** Argus V3 sees 5 mm at a time, more than a letter, and could make one up.
+- **Two detectors draw the same shapes.** On the papyrus of the first picture the ink of Reader V4 correlates with that of
+  Argus V3 with 0.82, moved to 300 other places with 0.22 at most, and with the layers reversed with 0.22. The team's own two
+  detectors ([ink_9um](https://huggingface.co/scrollprize/ink_9um)), which learned from pieces of 1.2 mm, show more noise,
+  and the same ink: 0.43 and 0.46, moved 0.14 at most, reversed 0.06 and 0.12. So the shapes are in the scan, and not in one
+  network. But detectors agree on bare papyrus too, on the two controls above with 0.78: that it is ink say the controls and
+  the next point.
+- **One that cannot make up a letter shows ink in the same places.** These two see 5 mm at a time, more than a letter.
   [V8](https://huggingface.co/YoussefMoNader/ink-8um-v8in) by Youssef Nader, another network, sees 0.6 mm at a time, a quarter
-  of a letter, and cannot. On 1.8 cm of the third and fourth line of the picture above its ink correlates with that of Argus V3
+  of a letter. On 1.8 cm of the third and fourth line of the same picture its ink correlates with that of Argus V3
   with 0.53, and moved to 300 other places nearby with 0.24 at most. Shown 1.2 mm at a time it is 0.58, and with the layers
-  reversed 0.08. It marks places and draws no letters. The two have learned from some of the same scrolls, neither from this
+  reversed 0.08. It marks places and draws no letters. All three have learned from some of the same scrolls, none from this
   one.
 - **Turned, mirrored, moved.** With the winding turned, mirrored, or moved by half a tile Argus V3 draws the same shapes (six
   runs, correlation 0.94 to 0.96), and nearly the same on the older volume of the scroll, made from the same X-ray images
@@ -102,6 +110,7 @@ own.
 pip install "sheetwalk[ink] @ git+https://github.com/musicowololo-source/sheetwalk" vc-delta3d
 # PHerc0125-windings.tar.xz and PHerc0125-count.tar.xz from the release, unpacked here
 sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900  # the five lines
+sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900 --detector reader-v4
 sheetwalk read PHerc0125 PHerc0125 --windings 42 49 --ink --control --newest --z 16200 20900  # the upper edge
 sheetwalk read PHerc0125 PHerc0125 --windings 44 46 --ink --control --newest  # a night on four processor cores
 python bench/ink_rows.py PHerc0125 44 45 46

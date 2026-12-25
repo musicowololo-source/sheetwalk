@@ -134,11 +134,13 @@ processor cores that know bfloat16 (AVX-512 or AMX), and in 38 seconds on the ol
 fetched from the scan, so give `read` many of them at once: one whole winding of PHerc. Paris 4 needs about 30 GB, four
 of them together 42 GB.
 
-`--detector reader-v5` takes the 3D part of [Reader V5](https://huggingface.co/domenicor046/reader-v5) instead, which is
-four times as slow and made for scrolls no detector has been trained on. Any other weights of the same two networks, such
-as the team's `ink_9um` models or Reader V4, can be given as a file or an address. `--control` reads every winding a second
-time with its layers in reverse order: what still shows then is no ink. `--newest` looks for the ink in the scans that the
-team made anew on 23 December ([which scrolls](scans.md#the-scans-of-23-december)).
+`--detector reader-v4` takes [Reader V4](https://huggingface.co/domenicor046/reader-v4) instead, the same network trained
+from scratch, which draws strokes as wide as the pen and is as fast. `--detector reader-v5` takes the 3D part of [Reader
+V5](https://huggingface.co/domenicor046/reader-v5), which is four times as slow and made for scrolls no detector has been
+trained on. Any other weights of the same two networks, such as the team's `ink_9um` models, can be given as a file or an
+address. `--control` reads every winding a second time with its layers in reverse order: what still shows then is no ink.
+`--newest` looks for the ink in the scans that the team made anew on 23 December ([which
+scrolls](scans.md#the-scans-of-23-december)).
 
 ## Other scrolls
 

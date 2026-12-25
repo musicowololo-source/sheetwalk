@@ -37,14 +37,15 @@ gaps, and nobody has checked by hand whether each of them stays on one sheet; th
 
 ## Letters on PHerc. 0125
 
-![Five lines on winding 46 of PHerc. 0125: the ink, the papyrus, and the control](docs/pherc0125_letters.jpg)
+![Five lines on winding 46 of PHerc. 0125: the ink as two detectors show it, the papyrus, and both controls](docs/pherc0125_letters.jpg)
 
-*Winding 46 of PHerc. 0125, 3.8 cm of the head of a column, in the team's scan of 23 December, as the open detector
-[Argus V3](https://huggingface.co/ruiconte/argus-v3) shows it. It has not learned from this scroll. Nothing is drawn on it.*
+*Winding 46 of PHerc. 0125, 3.8 cm of the head of a column, in the team's scan of 23 December, as two open detectors show
+it, [Argus V3](https://huggingface.co/ruiconte/argus-v3) and [Reader V4](https://huggingface.co/domenicor046/reader-v4).
+They were trained separately, and neither has learned from this scroll. Nothing is drawn on the pictures.*
 
 PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (25 December 2026).
-Along the upper edge of windings 42 to 49 the detector shows lines, a little more than 5 mm apart, and in some of them
-shapes of Greek letters. With the layers in reverse order they are gone. On two of the lines a second detector, which
+Along the upper edge of windings 42 to 49 Argus V3 shows lines, a little more than 5 mm apart, and in some of them
+shapes of Greek letters. With the layers in reverse order they are gone. On two of the lines a third detector, which
 sees too little at a time to make up a letter, shows ink in the same places. We are no papyrologists and give no
 reading. [The other pictures, the controls, and what all this does not show](docs/pherc0125.md).
 
@@ -317,7 +318,7 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
   program reads, the 3D ink map that it shows, and the design of the ink network.
 - The ink is read with [Argus V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte, which goes on from
   [Reader V3](https://github.com/DomRusso2/reader-v3) by Domenico Russo, or with [Reader
-  V5](https://github.com/DomRusso2/reader-v5) by the same author.
+  V4](https://github.com/DomRusso2/reader-v4) or [Reader V5](https://github.com/DomRusso2/reader-v5) by the same author.
 - [HerculeX](https://github.com/adambetka2/HerculeX) by Adam Betka lays out whole scrolls on a laptop too, and
   did so before us: slab by slab, also with exact minimum cuts and several counts. [21
   scrolls](https://huggingface.co/datasets/broekzak/herculex_sheets) are published, as one strip each: 14 in
