@@ -14,6 +14,8 @@ the name.
 | PHerc. 1451 | 20260319101107-2.399um-0.2m-78keV-masked | 2 | 2.4 µm |
 | PHerc. 0800 | 20250521135224-8.640um-1.2m-116keV-masked | 0 | 8.64 µm |
 | PHerc. 0826 | 20250821151701-9.362um-1.2m-113keV-masked | 0 | 9.36 µm |
+| PHerc. 0125 | 20250821151825-9.362um-1.2m-113keV-masked | 0 | 9.36 µm |
+| PHerc. 1218 | 20250521120456-8.640um-1.2m-116keV-masked | 0 | 8.64 µm |
 | PHerc. 1203 | 20250820131727-9.362um-1.2m-113keV-masked | 0 | 9.36 µm |
 | PHerc. 0211 | 20250821151803-9.362um-1.2m-113keV-masked | 0 | 9.36 µm |
 | PHerc. 0343 | 20250521140437-8.640um-1.2m-116keV-masked | 0 | 8.64 µm |
@@ -41,10 +43,9 @@ one that is open. So `meta.json` of every winding that this version of sheetwalk
 | `volume_uuid` | the number of the scan, such as `20250821151803` |
 | `scale_factor` | how many of our voxels one voxel of the scan is long: 1, or 0.25 for the scans at 2.4 µm |
 
-The windings of the release scrolls-1.0.0 were written before and do not have it. For them VC3D makes the UUID itself from a
-"UUID namespace", and "Bind to the active volume" with the scale 1 tells it the scan, see [the five
-steps](../README.md#open-a-winding-in-vc3d). Or [describe.py](../bench/describe.py) writes it into a whole scroll at once:
-`python bench/describe.py PHerc0211`.
+The windings of the release scrolls-1.1.0 have it. Those of scrolls-1.0.0 were written before; [describe.py](../bench/describe.py)
+writes it into a whole scroll at once: `python bench/describe.py PHerc0211`. We have not clicked through the import with it
+ourselves: [the five steps](../README.md#open-a-winding-in-vc3d) name the scan and the scale by hand.
 
 ## The scans of 23 December
 

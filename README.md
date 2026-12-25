@@ -1,26 +1,28 @@
 # sheetwalk
 
 **The windings of a whole Herculaneum scroll, each as one flat, numbered surface with a confidence at
-every point. On an ordinary computer: no GPU, no earlier fit, no annotations. 19 scrolls are done and
-[ready to download](https://github.com/musicowololo-source/sheetwalk/releases/tag/scrolls-1.0.0).**
+every point. On an ordinary computer: no GPU, no earlier fit, no annotations. 21 scrolls are done, all 13
+of the 2027 Grand Prize among them, and [ready to
+download](https://github.com/musicowololo-source/sheetwalk/releases/tag/scrolls-1.1.0).**
 
-![19 scrolls as sheets of papyrus, all at one scale](docs/all_scrolls.jpg)
+![21 scrolls as sheets of papyrus, all at one scale](docs/all_scrolls.jpg)
 
-*2,092 windings of 19 scrolls, 20.8 m² of surface. Each scroll is joined to one sheet the way it lay
+*2,278 windings of 21 scrolls, 23.3 m² of surface. Each scroll is joined to one sheet the way it lay
 before it was rolled, all at one scale and broken into lines. Every sheet begins with the outer end at
 the upper left.*
 
 | | |
 |---|---|
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
-| **How right** | by 8,376 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 14 scrolls: where the confidence is 80 % or more, 98.3 % of the points have the winding of the rest of their patch (by chance 72 %). That is a quarter of the papyrus, and the files say which |
+| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, an open detector shows lines along three neighbouring windings, and in some of them [shapes of Greek letters](#letters-on-pherc-0125) |
+| **How right** | by 10,153 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 16 scrolls: where the confidence is 80 % or more, 98.2 % of the points have the winding of the rest of their patch (by chance 73 %). That is nearly a quarter of the papyrus, and the files say which |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
 | **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree. These are its published rays, of the model of August as far as we can tell; [ToukoUrsin](https://github.com/ToukoUrsin/wsm-v3-bridge) finds the one of December level with them on neighbouring windings. Both know this scroll |
 | **Beside turncount** | on 2 million points of patches that people verified on PHerc. Paris 4, the right winding lies within 4 voxels for 80.6 % with ours (by chance 23 %), for 54.1 % with its turns (17 %). On the rows that people counted both numbers are right equally often, and where the two agree and `certify` confirms both, for 99.9 % of 6,301 pairs ([more](docs/how_right.md#beside-turncount)) |
 | **Open one** | [in VC3D, in five steps](#open-a-winding-in-vc3d); its own renderer draws them as they are, tried on three scrolls |
 | **Begin here** | [the surest place of every winding](docs/windings.csv), and the [table of all scrolls](#all-scrolls) |
 | **Make them yourself** | [four commands](#the-commands); PHerc. Paris 4 takes two hours on four processor cores |
-| **For the spiral fit** | numbered patches, rows, strips, rays, axis and shell, [as villa reads them](#with-the-spiral-fit) |
+| **For the spiral fit** | numbered patches, rows, strips, rays, axis and shell, [as villa reads them](#with-the-spiral-fit); for PHerc. 0125 also [rows on which two programs agree](docs/how_right.md#beside-turncount) |
 | **Where it fails** | [where papyrus is broken, crushed or folded back](#where-it-fails) |
 
 ![One place of PHerc. 0813: a winding laid flat, the scan cut there with our windings, and with the sheet of HerculeX](docs/one_place.jpg)
@@ -33,15 +35,28 @@ all ten, the slice and the window with the most patches, and the winding nearest
 ([one_place.py](bench/one_place.py)). The cut holds a fold: there our windings turn sharply round the tips of the
 gaps, and nobody has checked by hand whether each of them stays on one sheet; the lines of HerculeX end.*
 
+## Letters on PHerc. 0125
+
+![Five lines on winding 46 of PHerc. 0125: the ink, the papyrus, and the control](docs/pherc0125_letters.jpg)
+
+*Winding 46 of PHerc. 0125, 3.8 cm of the head of a column, in the team's scan of 23 December, as the open detector
+[Argus V3](https://huggingface.co/ruiconte/argus-v3) shows it. It has not learned from this scroll. Nothing is drawn on it.*
+
+PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (25 December 2026).
+Along windings 44 to 46 the detector shows lines about 5.3 mm apart, and in some of them shapes of Greek letters.
+With the layers in reverse order they are gone, and a second detector, which sees too little at a time to make up
+a letter, shows ink in the same places. We are no papyrologists and give no reading. [The other pictures, the
+controls, and what all this does not show](docs/pherc0125.md).
+
 ## Get the windings
 
-Every scroll is one archive of tifxyz surfaces, 35 to 756 MB, in the
-[release](https://github.com/musicowololo-source/sheetwalk/releases/tag/scrolls-1.0.0), ready to render or
+Every scroll is one archive of tifxyz surfaces, 35 to 763 MB, in the
+[release](https://github.com/musicowololo-source/sheetwalk/releases/tag/scrolls-1.1.0), ready to render or
 to look for ink on. They are not equally good: the [table](#all-scrolls) tells how far to trust each
 scroll, [windings.csv](docs/windings.csv) how much of each winding is sure and where its surest 2 × 2 cm lie.
 
 ```sh
-release=https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.0.0
+release=https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0
 curl -L "$release/PHerc0332-{windings,count}.tar.xz" -o "#1.tar.xz"
 tar -xJf windings.tar.xz; tar -xJf count.tar.xz
 ```
@@ -113,7 +128,7 @@ out.
 every point of a winding straight across to the next one. Where no other sheet shows in between and a gap
 parts the two, that step is certified. `certificate.tif` in the folder of a winding holds the share of such
 lines, in blocks of 0.7 mm, and `certified_windings.json` rows of certified steps for the spiral fit. The
-release does not hold these files yet, but the command works on its windings: PHerc. 0332 takes two minutes.
+release holds these files for every scroll.
 
 **The ink.** `--map` shows a published 3D ink map; there is one for PHerc. Paris 4. For all other scrolls an
 open detector reads the scan itself, without a GPU ([more](docs/how_it_works.md#the-ink)):
@@ -166,13 +181,13 @@ lie on it, which is what a rendering needs. Beyond winding 65 both have less tha
 left its sheet it runs through the gap beside it and is black. White: sheetwalk has no surface there.*
 
 **By ATLAS-15k**, small surfaces by Samir Lerognon, about 4 mm wide, each traced on one sheet. Nothing was
-tuned on these 14 scrolls:
+tuned on these 16 scrolls:
 
-| 8,376 patches | |
+| 10,153 patches | |
 |---|---:|
-| points within 4 voxels of one of our windings | 85.8 % (53) |
-| of these, on the same winding as the rest of their patch | 92.5 % (68) |
-| the same where our confidence is 80 % or more | 98.3 % (72) |
+| points within 4 voxels of one of our windings | 85.3 % (54) |
+| of these, on the same winding as the rest of their patch | 92.1 % (68) |
+| the same where our confidence is 80 % or more | 98.2 % (73) |
 
 Such small patches cannot tell whether a number is right from one end of the scroll to the other.
 
@@ -228,14 +243,14 @@ control 0.03.*
 The scan of 23 December, made anew by the team, shows the same lines darker ([side by
 side](docs/scans.md#the-scans-of-23-december)): `sheetwalk read --newest` finds every point of a winding there.
 
-We knew where to look. That a detector shows letters on these windings where nobody has read any is not
-shown here.
+There we knew where to look. On PHerc. 0125 [we did not](#letters-on-pherc-0125).
 
 ## All scrolls
 
 `sure` is the papyrus on which the confidence is 80 % or more, and it tells best how far to trust a scroll.
 `begin with` is the winding with the most of it, `scan` and `L` say where the windings open in VC3D. How well
-they lie on the sheets is in the [full table](docs/how_right.md#all-scrolls-by-the-scan-alone).
+they lie on the sheets is in the [full table](docs/how_right.md#all-scrolls-by-the-scan-alone). 163 of the windings are scraps of less
+than 1 cm².
 
 | PHerc. | windings | papyrus, m² | sure, m² | begin with: sure cm² | scan | `L` | |
 |---|---:|---:|---:|---|---|---:|---|
@@ -247,18 +262,20 @@ they lie on the sheets is in the [full table](docs/how_right.md#all-scrolls-by-t
 | 1451 | 91 | 0.47 | 0.19 | w044: 46 of 81 | 20260319101107 | 2 | |
 | 0800 | 156 | 2.24 | 0.67 | w067: 123 of 247 | 20250521135224 | 0 | |
 | 0826 | 77 | 0.70 | 0.16 | w055: 56 of 191 | 20250821151701 | 0 | |
+| 0125 | 104 | 1.51 | 0.32 | w036: 88 of 189 | 20250821151825 | 0 | |
 | 1203 | 103 | 1.14 | 0.22 | w057: 42 of 177 | 20250820131727 | 0 | |
 | 0211 | 94 | 1.12 | 0.20 | w069: 58 of 227 | 20250821151803 | 0 | |
 | 0343 | 146 | 1.20 | 0.21 | w043: 44 of 114 | 20250521140437 | 0 | |
 | 0814 | 80 | 0.74 | 0.10 | w060: 30 of 158 | 20260309142202 | 2 | pressed flat |
 | 1545 | 92 | 1.04 | 0.14 | w072: 43 of 210 | 20250821151648 | 0 | |
 | 0191 | 111 | 1.58 | 0.20 | w083: 44 of 261 | 20250821151635 | 0 | core destroyed |
+| 1218 | 82 | 0.94 | 0.12 | w044: 36 of 180 | 20250521120456 | 0 | |
 | 0358 | 145 | 1.23 | 0.15 | w068: 26 of 130 | 20250821151737 | 0 | |
 | 0813 | 111 | 1.22 | 0.13 | w052: 27 of 162 | 20250821151723 | 0 | |
 | 1299 | 51 | 0.13 | 0.01 | w036: 4 of 42 | 20260309130042 | 2 | pressed flat, one side broken away |
 | 0268 | 163 | 1.78 | 0.10 | w146: 23 of 137 | 20251110183117 | 0 | one dense block, only its rim is clear |
 | 0257 | 106 | 1.09 | 0.06 | w056: 15 of 173 | 20250821151750 | 0 | core destroyed |
-| all | 2,092 | 20.8 | 5.0 | | | | |
+| all | 2,278 | 23.3 | 5.4 | | | | |
 
 ## With the spiral fit
 
@@ -280,7 +297,8 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
 
 - **Broken papyrus.** Where a gap or a crushed layer runs through the scroll, the count on its far side can
   be off by one, two or three windings. The windings beyond are still whole and in the right order, only
-  their number is wrong. PHerc. 1447 has such places.
+  their number is wrong. PHerc. 1447 has such places. On PHerc. 0125 three counts differ: where we count 90
+  windings, turncount counts 85 and the team's winding model of December 96 ([more](docs/how_right.md#beside-turncount)).
 - **A destroyed or flattened core.** In PHerc. 0191 and PHerc. 0257 the innermost sheets are gone or folded
   over themselves; PHerc. 1299 and PHerc. 0814 are pressed flat; PHerc. 0268 is one dense block of which only
   the rim is clear (47 % of its windings lie on a predicted sheet, by chance 32 %). There the numbers of the

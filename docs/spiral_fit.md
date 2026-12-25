@@ -21,7 +21,8 @@ FIT_SPIRAL_CONFIG_OVERRIDES='{"z_begin": 12864, "z_end": 13440}' \
 
 All files count in the voxels of the volume that `spiral-inputs.json` names, so the scale is 1 for the scans at 2.4 µm
 as well. The files that `sheetwalk certify` writes can be added: `certified_windings.json` has the format of
-`relative_windings.json`. Whether a fit gains from it has not been tried.
+`relative_windings.json`. For PHerc. 0125 [agreed_PHerc0125.json.xz](agreed_PHerc0125.json.xz) holds those of these rows on
+which [turncount](how_right.md#beside-turncount) says the same. Whether a fit gains from either has not been tried.
 
 ## A small test
 

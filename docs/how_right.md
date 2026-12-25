@@ -8,12 +8,12 @@ version.
   surface](#is-the-surface-on-the-sheet), [the ink](#is-the-ink-on-the-surface), [the
   confidence](#it-knows-where-it-is-unsure)
 - [The certificate](#the-certificate), and [beside the team's winding model](#beside-the-teams-winding-model)
-- 14 scrolls, [by the patches of ATLAS-15k](#by-8376-patches-on-14-scrolls)
+- 16 scrolls, [by the patches of ATLAS-15k](#by-10153-patches-on-16-scrolls)
 - Beside others: [HerculeX](#beside-herculex), [turncount](#beside-turncount), [the windings of
   GreenTomato5](#beside-the-windings-of-greentomato5),
   [37 published windings of PHerc. 0139](#pherc-0139-by-37-published-windings)
-- [Letters that were read there before](#letters-that-were-read-there-before), and [where to look
-  first](#where-to-look-first)
+- [Letters that were read there before](#letters-that-were-read-there-before), [shapes of letters on PHerc.
+  0125](pherc0125.md), of which we know no reading, and [where to look first](#where-to-look-first)
 - [All scrolls, by the scan alone](#all-scrolls-by-the-scan-alone)
 - [The programs that repeat these tests](#the-programs-that-repeat-these-tests)
 
@@ -191,7 +191,7 @@ The model is a good second opinion where it has a ray: where it says what we say
 are right in 96.6 % (94.4 to 98.2), and with the certificate on top in 98.0 % (96.3 to 99.1) of the 83.1 % that both
 keep.
 
-## By 8,376 patches on 14 scrolls
+## By 10,153 patches on 16 scrolls
 
 [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) by Samir Lerognon holds small surfaces from 28
 scrolls, about 4 mm wide, each of them traced on one sheet. sheetwalk has never read them, and nothing was tuned on
@@ -209,13 +209,15 @@ points to which sheetwalk gives a confidence of 80 % or more ([atlas.py](../benc
 | PHerc. 0191 | 68 | 87.4 % (59) | 88.6 % (61) | 96.9 % (65) |
 | PHerc. 0343 | 67 | 86.9 % (59) | 92.3 % (68) | 97.8 % (68) |
 | PHerc. 0211 | 103 | 86.1 % (56) | 92.6 % (64) | 98.8 % (70) |
+| PHerc. 0125 | 1,038 | 85.7 % (58) | 90.9 % (68) | 98.3 % (76) |
 | PHerc. 0826 | 618 | 84.1 % (54) | 89.2 % (69) | 97.5 % (73) |
 | PHerc. 0257 | 44 | 82.7 % (64) | 75.7 % (50) | 96.9 % (56) |
 | PHerc. 1545 | 685 | 81.6 % (58) | 87.7 % (66) | 98.2 % (73) |
 | PHerc. 0813 | 580 | 79.8 % (56) | 87.2 % (64) | 97.3 % (70) |
+| PHerc. 1218 | 739 | 79.1 % (55) | 88.9 % (69) | 96.7 % (76) |
 | PHerc. 0268 | 22 | 77.9 % (55) | 75.4 % (70) | 97.6 % (89) |
 | PHerc. 0814 | 614 | 55.8 % (39) | 84.6 % (60) | 97.5 % (68) |
-| all | 8,376 | 85.8 % (53) | 92.5 % (68) | 98.3 % (72) |
+| all | 10,153 | 85.3 % (54) | 92.1 % (68) | 98.2 % (73) |
 
 So the confidence means the same on every one of these scrolls: where it is high, the winding stays on its sheet.
 What such small patches cannot tell is whether the number of the winding is right from one end of the scroll to the
@@ -353,6 +355,18 @@ both, the right winding lies within 4 voxels for 94.1 % of the points on strips 
 47.2 and 29.5 % on fibres. Its own page says that 71 % of its points on patches lie on the main turn of their patch, which
 agrees with what comes out here (72.6 % of the points that lie on a turn; 88.4 % with ours).
 
+**PHerc. 0125**, of which nobody has counted a row that we know of. 1,038 patches of ATLAS-15k lie on it: 86 % (58) of their
+points have one of our windings within 4 voxels, 57 % (36) one of turncount's. The numbers part: between the same places
+turncount counts 5 % fewer windings than we do, and the rays that ToukoUrsin has read from the team's [winding model of
+December](https://github.com/ToukoUrsin/wsm-v3-bridge) 7 % more. Over the 90 windings where all three have enough to say that is
+85, 90 and 96 ([counts.py](../bench/counts.py)). We do not know who is right.
+
+Over a few windings they agree much better. Where turncount has a turn at both ends of a certified step of ours, it counts one
+winding there, too, in 92 % of the steps. So we have kept the rows in which it says the same at every step and its certificate
+confirms it, the rule that is right for 99.9 % of the pairs above: 45,182 rows of 3 to 26 windings with 205,663 points, in the
+format of `relative_windings.json` ([agreed_PHerc0125.json.xz](agreed_PHerc0125.json.xz), by
+[agreed_rows.py](../bench/agreed_rows.py)). Whether a spiral fit gains from them has not been tried.
+
 What turncount has shown and we have not: in a small spiral fit (400 slices, 2,000 steps, two runs) neighbouring turns have
 the right distance for 92.5 and 90.8 % of the pairs with its lines and for 85.5 and 82.7 % without, or for 89.0 and 86.1 %
 when the spacing of the fit without them is corrected afterwards by the best single number.
@@ -433,7 +447,7 @@ between the two goes through the first O. The correlation is 0.77, that of the c
 another piece of this scroll, not on this one. In all these pictures grey is where there is no surface, or where ours lies
 more than 6 voxels beside the published one.*
 
-We knew where to look. That a detector shows letters on these windings where nobody has read any is not shown here.
+Here we knew where to look. On [PHerc. 0125](pherc0125.md) we did not.
 
 For the line of PHerc. 343 this is all it takes, on four processor cores in half an hour, and the ink in another quarter
 of one (counted in this slice alone, the two windings are 23 and 22):
@@ -461,12 +475,14 @@ So [windings.csv](windings.csv), which names the surest place of every winding, 
 ## All scrolls, by the scan alone
 
 Where nobody has traced anything, only the scan can be asked: how much of the windings lies on a predicted sheet, and how
-many of the predicted sheets have a winding. These 19 scrolls were counted from end to end on GitHub's own machines, four
+many of the predicted sheets have a winding. These 21 scrolls were counted from end to end on GitHub's own machines, four
 processor cores each, all their windings laid flat there ([PHerc.
 0268](https://github.com/musicowololo-source/sheetwalk/actions/runs/51592228744), [all
 others](https://github.com/musicowololo-source/sheetwalk/actions/runs/51578555073)), and the loose pieces of torn ones put
 in place and everything judged by [one run](https://github.com/musicowololo-source/sheetwalk/actions/runs/51631105612) of
-the code of the release (the logs of the counts are
+the code of the first release; PHerc. 0125 and PHerc. 1218 followed on 25 December
+([here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51755493718) and
+[here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51754903601); the logs of the counts are
 [here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51457015525),
 [here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51511118432),
 [here](https://github.com/musicowololo-source/sheetwalk/actions/runs/51511342226),
@@ -484,18 +500,20 @@ confidence is 80 % or more, and it tells best how far to trust a scroll. In brac
 | PHerc. 1451 | 91 | 0.47 m² | 0.19 m² | 85.1 % (51) | 96.0 % (56) | 9.8 % |  |
 | PHerc. 0800 | 156 | 2.24 m² | 0.67 m² | 67.1 % (40) | 87.4 % (47) | 5.2 % |  |
 | PHerc. 0826 | 77 | 0.70 m² | 0.16 m² | 78.4 % (46) | 86.6 % (48) | 5.6 % |  |
+| PHerc. 0125 | 104 | 1.51 m² | 0.32 m² | 75.4 % (46) | 90.4 % (53) | 5.8 % |  |
 | PHerc. 1203 | 103 | 1.14 m² | 0.22 m² | 73.3 % (45) | 89.3 % (52) | 6.8 % |  |
 | PHerc. 0211 | 94 | 1.12 m² | 0.20 m² | 71.9 % (46) | 87.9 % (53) | 6.7 % |  |
 | PHerc. 0343 | 146 | 1.20 m² | 0.21 m² | 70.3 % (44) | 87.0 % (51) | 6.0 % |  |
 | PHerc. 0814 | 80 | 0.74 m² | 0.10 m² | 72.3 % (47) | 80.5 % (49) | 6.6 % | pressed flat |
 | PHerc. 1545 | 92 | 1.04 m² | 0.14 m² | 73.4 % (47) | 88.4 % (54) | 6.2 % |  |
 | PHerc. 0191 | 111 | 1.58 m² | 0.20 m² | 65.3 % (43) | 83.3 % (52) | 6.2 % | core destroyed |
+| PHerc. 1218 | 82 | 0.94 m² | 0.12 m² | 72.7 % (46) | 87.7 % (53) | 6.8 % |  |
 | PHerc. 0358 | 145 | 1.23 m² | 0.15 m² | 68.0 % (45) | 90.7 % (58) | 11.3 % |  |
 | PHerc. 0813 | 111 | 1.22 m² | 0.13 m² | 68.6 % (45) | 84.7 % (53) | 7.5 % |  |
 | PHerc. 1299 | 51 | 0.13 m² | 0.01 m² | 80.6 % (48) | 75.1 % (39) | 2.3 % | pressed flat, one side broken away |
 | PHerc. 0268 | 163 | 1.78 m² | 0.10 m² | 46.7 % (32) | 61.3 % (37) | 3.3 % | one dense block, only its rim is clear |
 | PHerc. 0257 | 106 | 1.09 m² | 0.06 m² | 60.5 % (40) | 83.5 % (52) | 6.0 % | core destroyed |
-| all | 2,092 | 20.8 m² | 5.0 m² | | | | |
+| all | 2,278 | 23.3 m² | 5.4 m² | | | | |
 
 Where the core of a scroll is destroyed or pressed flat, more windings are counted at some heights than at others. Winding
 1 is then the innermost one that is found anywhere, and the numbers of the inner windings are a guess.
@@ -519,6 +537,9 @@ winding left out, and the share of its gain that comes from easy places.
 | [herculex.py](../bench/herculex.py) | ours beside the strips of HerculeX |
 | [turncount.py](../bench/turncount.py) | the turns of turncount in the form of ours, for surfaces.py, certify.py and atlas.py |
 | [agree.py](../bench/agree.py) | how right two programs are where they say the same |
+| [counts.py](../bench/counts.py) | how many windings two programs and the rays of a model count between the same places |
+| [ink_rows.py](../bench/ink_rows.py) | whether the ink on a winding stands in lines, without knowing any letter |
+| [agreed_rows.py](../bench/agreed_rows.py) | rows for the spiral fit on which two programs agree |
 | [heights.py](../bench/heights.py), [segments.py](../bench/segments.py) | whether the numbers stay the same along the scroll, and along published segments |
 | [corrected.py](../bench/corrected.py) | the published windings of PHerc. 0139, before and after a correction, and [where others slip](slips_PHerc0139.csv) |
 | [index.py](../bench/index.py) | [windings.csv](windings.csv), and where to look first |

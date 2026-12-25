@@ -1,0 +1,139 @@
+"""Does the ink on a winding stand in lines, as a text does? A test that needs no letter.
+
+    sheetwalk read SCROLL OUT --windings N N --ink --control
+    python bench/ink_rows.py OUT N [N ...] [--from MM] [--to MM]
+
+The picture of the ink is cut into upright strips, 3.7 mm wide, side by side, and each is judged alone: at which
+distance between 4 and 7 mm does its ink repeat best on the way down? Strips of bare papyrus, or of ink that the
+detector only imagines, answer anything. Strips of one column of text give the same answer. What counts is
+
+run       how many neighbouring strips give the same distance, within 0.15 mm, and how long such a run gets by chance:
+          in 1,000 trials the strips are cut into blocks of 3 to 5 mm, and these are put in another order, for every
+          strip its own. From 6 on it is a column
+together  the distance at which all strips repeat best together, and how much of them does. By chance: the same after
+          all strips were cut and put together anew in the same way, so that what runs across them, such as a fibre or
+          a crack, still does
+
+The same is told of the control, for which the detector saw the layers in reverse order: there should be nothing. Rows
+where a strip has less than half its width of papyrus do not count, nor strips with less than 40 mm of such rows.
+--from and --to leave out what lies above and below, in mm from the upper edge of the picture.
+"""
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter1d
+
+from sheetwalk.reading import PIXEL
+
+BY = 4  # pixels of the picture that become one
+MM = BY * PIXEL / 1000
+WIDE, LEAST = 3.745, 40.0  # mm: a strip, and the papyrus it needs
+FINE, COARSE, MOST = 0.35, 4.0, 2.5  # mm: what is kept is between these; and where it is cut off, in its spread
+DISTANCES = np.arange(4.0, 7.005, 0.01)
+ALIKE = 0.15  # mm
+BLOCKS = 3.0, 5.0  # mm
+TRIALS = 1000
+
+Image.MAX_IMAGE_PIXELS = None
+
+
+def small(file):
+    picture = np.asarray(Image.open(file).convert("L"), np.float32)
+    height, width = (n // BY for n in picture.shape)
+    return picture[: height * BY, : width * BY].reshape(height, BY, width, BY).mean((1, 3))
+
+
+def strips(ink, papyrus, rows):
+    """For every strip that can be judged its number, and how much ink each of its rows has: spread 1, 0 where nothing counts."""
+    wide, found = round(WIDE / MM), {}
+    for k in range(ink.shape[1] // wide):
+        there = papyrus[rows, k * wide : (k + 1) * wide]
+        count = there.sum(1)
+        good = count >= wide / 2
+        if good.sum() * MM < LEAST:
+            continue
+        line = np.where(there, ink[rows, k * wide : (k + 1) * wide], 0).sum(1) / np.maximum(count, 1) * good
+        smooth = [
+            gaussian_filter1d(line, s / MM) / np.maximum(gaussian_filter1d(good * 1.0, s / MM), 1e-3)
+            for s in (FINE, COARSE)
+        ]
+        line = np.where(good, smooth[0] - smooth[1], 0)
+        found[k] = np.clip(line / (line[good].std() + 1e-9), -MOST, MOST)
+    return found
+
+
+def repeats(lines, waves):
+    """For every strip and distance the share of its rows' ups and downs that repeats at this distance."""
+    lines = lines[:, ::BY]
+    return np.abs(lines @ waves.T) ** 2 / np.maximum((lines**2).sum(1) * (lines != 0).sum(1) / 2, 1e-9)[:, None]
+
+
+def longest(numbers, share):
+    """The longest run of neighbouring strips whose best distances are alike: its length and its first strip."""
+    best, distance = (0, 0), DISTANCES[share.argmax(1)]
+    for i in range(len(numbers)):
+        for j in range(i, len(numbers)):
+            if numbers[j] - numbers[i] != j - i or np.ptp(distance[i : j + 1]) > ALIKE + 1e-9:
+                break
+            best = max(best, (j - i + 1, -i))
+    return best[0], -best[1]
+
+
+def shuffled(lines, random, together):
+    out = np.empty_like(lines)
+    for k in range(len(lines)):
+        if not (together and k):
+            cuts = np.cumsum(random.uniform(*BLOCKS, int(lines.shape[1] * MM / BLOCKS[0]) + 1) / MM).astype(int)
+            blocks = np.split(np.arange(lines.shape[1]), cuts[cuts < lines.shape[1]])
+            order = np.concatenate([blocks[b] for b in random.permutation(len(blocks))])
+        out[k] = lines[k, order]
+    return out
+
+
+def judge(found):
+    numbers, lines = list(found), np.stack(list(found.values()))
+    window = np.hanning(lines.shape[1])
+    waves = np.exp(-2j * np.pi * np.arange(lines.shape[1])[::BY] * MM / DISTANCES[:, None])
+    share = repeats(lines * window, waves)
+    length, first = longest(numbers, share)
+    chance, random = [[], []], np.random.default_rng(0)
+    for _ in range(TRIALS):
+        chance[0].append(longest(numbers, repeats(shuffled(lines, random, False) * window, waves))[0])
+        chance[1].append(repeats(shuffled(lines, random, True) * window, waves).mean(0).max())
+    level = lambda values: np.quantile(values, 0.99)
+    distance, common = DISTANCES[share.argmax(1)], share.mean(0)
+    these = slice(first, first + length)
+    print(
+        f"   run: {length} of {len(numbers)} strips, by chance {level(chance[0]):.0f} at most in 99 of 100 trials; "
+        f"{numbers[first] * WIDE / 10:.1f} to {(numbers[first] + length) * WIDE / 10:.1f} cm from the left edge, every "
+        f"{distance[these].min():.2f} to {distance[these].max():.2f} mm"
+    )
+    print(
+        f"   together: {common.max():.3f} of the ups and downs repeat every {DISTANCES[common.argmax()]:.2f} mm, by "
+        f"chance {level(chance[1]):.3f} at most in 99 of 100 trials"
+    )
+    print("   every strip:", " ".join(f"{d:.2f}" for d in distance))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("out", type=Path, help="folder in which `sheetwalk read` has worked")
+    parser.add_argument("windings", type=int, nargs="+")
+    parser.add_argument("--from", type=float, default=0, dest="begin", help="mm from the upper edge (default: 0)")
+    parser.add_argument("--to", type=float, default=np.inf, help="mm from the upper edge (default: the lower edge)")
+    args = parser.parse_args()
+    for number in args.windings:
+        name = lambda what: args.out / "read" / f"w{number:03d}_{what}.png"
+        papyrus = small(name("papyrus")) > 0
+        rows = slice(int(args.begin / MM), int(min(args.to / MM, len(papyrus))))
+        for what in ("ink", "control"):
+            if name(what).exists():
+                print(f"winding {number}, {'layers in reverse order' if what == 'control' else 'ink'}")
+                judge(strips(1 - small(name(what)) / 255, papyrus, rows))
+
+
+if __name__ == "__main__":
+    main()
