@@ -147,6 +147,23 @@ went against us. In brackets: what comes out by chance, after the points were mo
 across the scroll. The sheets lie so close together that this is a lot. Ranges hold 95 % of the results when
 the rows, or bands of the scrolls, are drawn again.
 
+**Measured by others.** Two projects that came out on 25 December have measured our windings with programs of their own.
+[voluta-paris4](https://github.com/AndreasHad04/voluta-paris4) by Andreas Hadjinicolaou on 1,919 steps from sheet to sheet
+that people counted on PHerc. Paris 4:
+
+| | sheetwalk | voluta-paris4 | turncount | 28 strips of the team |
+|---|---:|---:|---:|---:|
+| both sheets are there, within 48 µm | **94.9 %** | 92.7 % | 80.6 % | 86.8 % |
+| of these, the step is right | 97.1 % | 96.9 % | **98.4 %** | 96.4 % |
+| papyrus that has a sheet within 77 µm | 86.9 % | **88.8 %** | 59.2 % | 69.7 % |
+| surface that is drawn twice | 6.1 % | 1.7 % | **1.6 %** | 4.7 % |
+
+Its turns also keep single papyrus fibres better: 51 % of their length within a quarter of a winding, ours 41 %.
+[scrollturns](https://github.com/NikhilGogu/scrollturns) by NikhilGogu finds 68.5 % of the points on hand-traced lines of
+PHerc. 0332 on our surface of the right turn, 70.3 % on that of the published fit, and 88.9 % on its own. On fibres of PHerc.
+Paris 4 ours and its are level (55.0 %, and 54.7 to 59.6 %), behind the team's newest fit, which has read these fibres
+(70.4 %). Both projects run the team's winding model of December on a graphics card; sheetwalk needs none.
+
 **By rows that people counted, beside the team's winding model.** On PHerc. Paris 4 people gave every sheet
 along 202 short rows a number. sheetwalk has never read them. For two places of a row near each other, is
 the number of windings between them right?
@@ -328,6 +345,12 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
   processor cores: it cuts the predicted sheets into small pieces, numbers them with minimum cuts, solves again with disturbed
   evidence to see which numbers hold, and writes lines for the spiral fit and a surface for every turn, in slabs. PHerc.
   Paris 4, 0125, 1447 and a part of PHerc. 0139 are done.
+- [voluta-paris4](https://github.com/AndreasHad04/voluta-paris4) by Andreas Hadjinicolaou, 130 turns of PHerc. Paris 4 to
+  open in a browser, and [scrollturns](https://github.com/NikhilGogu/scrollturns) by NikhilGogu, all of PHerc. 0332 and 1667
+  and most of Paris 4, both came out on 25 December. They number whole scrolls with the team's winding model of December, and
+  [have measured sheetwalk](#how-right-is-it) beside their own.
+- [InkTab](https://github.com/pifulicaa/inktab) by pifulicaa looks for ink in a browser, without any installation. It reads
+  tifxyz surfaces such as ours, [for example these](docs/pherc0125.md#see-it-in-your-browser).
 - [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts gives whole surface tracks an
   integer winding with exact minimum cuts, on a laptop.
 - [windcon](https://github.com/praysimanjuntak/windcon) by Pray Apostel finds paths that stay on one winding,

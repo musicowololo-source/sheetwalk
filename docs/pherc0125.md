@@ -23,13 +23,28 @@ same way; the middle lies at z 15,016, y 3,394, x 4,436.*
 
 *The whole column, from the upper edge 16 cm down. The ticks beside it are 5.25 mm apart, and where the first one stands comes
 from Argus V3 alone. At 21 of the 28 its line stands out from the gaps above and below more than at any tick of its control,
-halfway between the ticks at 2 of 27. With Reader V4 it is 23, and 3. Grey: no papyrus, or not read by both.*
+halfway between the ticks at 2 of 27. With Reader V4 it is 23, and 3. Grey: no papyrus, or not read by both. [This piece
+as a surface for VC3D](pherc0125_column.tar.xz), upright as here, 1 MB.*
 
 ![The upper 4 cm of windings 49 to 42 from end to end: the ink on the left, the control on the right](pherc0125_edge.jpg)
 
 *The upper 4.2 cm of windings 49 to 42 from end to end, the outermost above, in the order in which the scroll unrolls: 1.1 m
 of the scroll, with 262 cm² of papyrus. On the left the ink, on the right the control. Grey: no papyrus, or not read. [The
 same eight pieces as surfaces for VC3D](pherc0125_edge.tar.xz), upright as here, 5 MB.*
+
+## See it in your browser
+
+[InkTab](https://pifulicaa.github.io/inktab/) by [pifulicaa](https://github.com/pifulicaa/inktab) runs the same two detectors in
+Chrome or Edge on your own graphics card, with nothing to install. Choose *tifxyz from links*, paste the line below and press
+*Find ink*: it is a [folder](browser) with the five lines of winding 46 and the ten of winding 44 as two small surfaces in the
+scan of 23 December, upright as above. InkTab reads each of them a second time with the layers in reverse order.
+
+```
+https://github.com/musicowololo-source/sheetwalk/tree/main/docs/browser
+```
+
+We have no graphics card and have not run InkTab ourselves. That the two surfaces hold the papyrus of our pictures we have
+checked.
 
 ## Could it be chance?
 
