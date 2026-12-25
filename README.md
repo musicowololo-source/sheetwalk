@@ -114,14 +114,14 @@ windings:
 | right, or able to say where it is not | as good as the published fit by the rows that people counted, although the fit was given these rows; a confidence at every point, with which the surest 80 % of all points on patches are right to 93.3 % |
 | fast enough for whole scrolls | two hours for PHerc. Paris 4, 18,948 slices, on four processor cores |
 | easy to check | every winding is a surface that opens in VC3D, with its confidence at every point |
-| of use to a global fit | rays, sure patches with the number of their winding, numbered rows, strips, axis and outer shell in the formats that the spiral fit reads. With these files alone it puts 73.4 % of the traced patches on the right winding after 5,000 steps on two processor cores, with the rays of the team's winding inference model alone 39.1 % |
+| of use to a global fit | rays, sure patches with the number of their winding, numbered rows, strips, axis and outer shell in the formats that the spiral fit reads. In a small fit on 576 slices of PHerc. Paris 4 (5,000 steps on two processor cores, no surface tracks) these files alone put 73.4 % of the traced patches nearest to the right winding, the rays of the team's winding inference model alone 39.1 % |
 
 | folder `p4` | |
 |---|---|
 | `windings/w001` ... | every winding as a tifxyz surface, one point every 18 voxels, laid flat the way the papyrus was before it was rolled: from row to row it goes along the scroll, from column to column along the papyrus, and lengths and angles are kept. It opens in VC3D and renders with `vc_render_tifxyz`. `confidence.tif` tells at every point how sure its number is, in percent |
 | `read/` | the papyrus and its ink in the direction of reading, 9.4 um per pixel, and as `page` the one on the other. With `--join` consecutive windings also as one strip, made smaller where it would get too large: a line of text runs on from one winding to the next. With `--overview` all windings in one small picture, with `--overview --join` as one sheet; there `--ink` shows all ink that was read before |
 | `patches/`, `abs_winding.json` | the sure parts of all windings, cut into patches for the spiral fit, and points on them with the number of their winding |
-| `winding_inference/` | the counted rays, in the format of villa's exporter: what the spiral fit asks for in its default mode, and what exists for PHerc. Paris 4 only. Three more arrays give the winding of every crossing, how firm it is, and where four recounts put it |
+| `winding_inference/` | the counted rays, in the format of villa's exporter: what the spiral fit asks for in its default mode. The team has published such a store for PHerc. Paris 4, windcon one for PHerc. 0332 and windsync some for six scrolls. Three more arrays give the winding of every crossing, how firm it is, and where four recounts put it |
 | `relative_windings.json` | rows of points across the scroll with the number of each sheet, for VC3D and the fit. Only sheets that all five counts number alike are in one row |
 | `same_windings.json` | strips of points along the sheets, up to two turns long. They end where one of the counts sees it differently |
 | `spiral-inputs.json`, `umbilicus.json`, `outer_shell/` | the manifest of the fit, the axis (found, where none is published), and a surface around the outermost winding |
@@ -245,12 +245,15 @@ gives a confidence of 80 % or more ([atlas.py](bench/atlas.py)):
 | PHerc. 0814 | 614 | 55.8 % (39) | 84.6 % (60) | 97.5 % (68) |
 | all | 8,376 | 85.8 % (53) | 92.5 % (68) | 98.3 % (72) |
 
-So the confidence means the same on scrolls that nobody has checked: where it is high, the winding
-stays on its sheet, whatever the scroll. What such small patches cannot tell is whether the number
-of the winding is right from one end of the scroll to the other.
+So the confidence means the same on every one of these scrolls: where it is high, the winding stays
+on its sheet. What such small patches cannot tell is whether the number of the winding is right from
+one end of the scroll to the other.
 
-**Beside windings that someone else has made.** Apart from those of PHerc. Paris 4 we know of one
-more set of complete windings: on 21 December GreenTomato5
+**Beside windings that someone else has made.** The team has fitted whole spirals to PHerc. Paris 4
+and PHerc. 0332. [HerculeX](https://github.com/adambetka2/HerculeX) by Adam Betka has laid out [14
+scrolls](https://huggingface.co/datasets/broekzak/herculex_sheets), ten of them also here, each as one
+strip joined from tens of thousands of pieces; where the pieces join, and their order along the roll,
+are approximate, says its page. On 21 December GreenTomato5
 [published](https://huggingface.co/datasets/GreenTomato5/herculaneum-winding-meshes) PHerc. 1451,
 a quarter of PHerc. 0814, and PHerc. 0841, which is not on our list. They are turned so that the
 fibres run straight, and the letters one can see on them have been labelled. How well they follow
@@ -432,7 +435,7 @@ Every number here comes from a script in [bench](bench).
 
 ## With the spiral fit
 
-The [spiral fit](https://github.com/ScrollPrize/villa/tree/main/spiral-fitting) follows what people
+The [spiral fit](https://github.com/ScrollPrize/villa/tree/main/spiral-fitting) does best with what people
 have traced and counted, and for most scrolls nobody has. `sheetwalk patches` cuts the sure parts of
 all windings into patches, each with points on it that tell the number of its winding. With what
 `make` has written before, that is everything the fit asks for, and its importer takes it as it is:
@@ -464,7 +467,9 @@ Paris 4, by the same judge as above:
 | published fit, 41,000 steps, with these patches and fibres among its inputs | 76.7 % | 75.3 % | 93.9 % | 56.1 % | 50.9 % | 85.4 % |
 | the windings of sheetwalk themselves | 93.8 % | 88.4 % | 92.1 % | 65.9 % | 54.7 % | 74.7 % |
 
-The first two rows differ in nothing but the files. It is the patches and their numbers that do it:
+Neither of the first two rows had the surface tracks that villa's fit can also read; with them and with
+rays of the team's model [windcon](https://github.com/praysimanjuntak/windcon/tree/main/experiments/annotation_free)
+has fitted all of PHerc. 0332 without annotations. The first two rows differ in nothing but the files. It is the patches and their numbers that do it:
 with our rays alone the same fit did no better than with the published ones.
 
 ## Other scrolls, other detectors
@@ -512,16 +517,19 @@ python bench/newscan.py move PHerc0813 PHerc0813/windings/w036 w036_new
   tracks an integer winding with exact minimum cuts, on a laptop. The idea of cutting is the same;
   here the nodes are the crossings of rays, and a second volume has a say in every gap.
 - [windcon](https://github.com/praysimanjuntak/windcon) by Pray Apostel finds paths that stay on one
-  winding and shows how much such constraints help a fit.
+  winding, shows how much such constraints help a fit, and was the first to [fit a whole
+  scroll](https://github.com/praysimanjuntak/windcon/tree/main/experiments/annotation_free), PHerc.
+  0332, without any annotation of it, from surface tracks and rays of the team's winding model, on a GPU.
 - [winding-field](https://github.com/LimeGS/winding-field) by Leonel Wainer and
   [HercUnwrap](https://github.com/jimmylomro/hercUNet) by Jaime Lomeli-Rodriguez are other ways to a
   winding number at every place.
 - [HerculeX](https://github.com/adambetka2/HerculeX) by Adam Betka lays out whole scrolls on a laptop
-  too: it solves the numbers slab by slab, also with exact minimum cuts, joins the slabs, and puts
-  thousands of flat pieces side by side on one strip. [ScrollFiesta](https://github.com/Hob3rMallow/scrollfiesta_public)
-  by Ben Kyles unwraps large regions or whole scrolls in one go. Here a scroll is counted as a whole,
-  every winding comes out as one surface from end to end, and both are checked against what people
-  have traced.
+  too, and did so before us: it numbers the sheets slab by slab, also with exact minimum cuts and with
+  several counts, joins the slabs, and has published [14 scrolls](https://huggingface.co/datasets/broekzak/herculex_sheets)
+  as one strip each. [ScrollFiesta](https://github.com/Hob3rMallow/scrollfiesta_public) by Ben Kyles
+  unwraps large regions or whole scrolls in one go. Here a scroll is counted as a whole, every winding
+  is a surface of its own, with its number and a confidence at every point, and both are checked against
+  what people have traced.
 - [vesuvius-eligible-meshes](https://github.com/pscamillo/vesuvius-eligible-meshes) by pscamillo holds
   618 pieces of windings on eight of these scrolls, from small spiral fits. Others have rendered them
   and searched them for ink, which shows how much such surfaces are wanted.
