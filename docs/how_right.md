@@ -9,7 +9,8 @@ version.
   confidence](#it-knows-where-it-is-unsure)
 - [The certificate](#the-certificate), and [beside the team's winding model](#beside-the-teams-winding-model)
 - 14 scrolls, [by the patches of ATLAS-15k](#by-8376-patches-on-14-scrolls)
-- Beside others: [HerculeX](#beside-herculex), [the windings of GreenTomato5](#beside-the-windings-of-greentomato5),
+- Beside others: [HerculeX](#beside-herculex), [turncount](#beside-turncount), [the windings of
+  GreenTomato5](#beside-the-windings-of-greentomato5),
   [37 published windings of PHerc. 0139](#pherc-0139-by-37-published-windings)
 - [Letters that were read there before](#letters-that-were-read-there-before), and [where to look
   first](#where-to-look-first)
@@ -182,7 +183,9 @@ What makes the difference smaller than it looks:
   74.2 % (64.9 to 82.8).
 - We take this model, the winding model of August, to be the one behind the published rays. The [winding surface
   models](https://huggingface.co/scrollprize/winding_surface_model) of December, to which the rules of the Progress
-  Prizes point, were not run.
+  Prizes point, were not run by us. ToukoUrsin has made rays from one of them
+  ([wsm-v3-bridge](https://github.com/ToukoUrsin/wsm-v3-bridge)) and finds it level with the published rays on this
+  scroll: right for 94.7 and 94.6 % of 1,542 pairs of places that lie one winding apart.
 
 The model is a good second opinion where it has a ray: where it says what we say, for 87.1 % of the 3,317 pairs, we
 are right in 96.6 % (94.4 to 98.2), and with the certificate on top in 98.0 % (96.3 to 99.1) of the 83.1 % that both
@@ -309,6 +312,50 @@ check: a surface within 4 voxels, if the surface is moved across the sheet by so
 PHerc. 0813, because its lead `on it` (+13.7) is nearest to that of all ten (+14.4); the slice through which most of the
 drawn patches pass, and in it the square of 640 voxels that holds points of the most patches; and for the flat piece
 the winding that passes nearest to the middle of this square ([one_place.py](../bench/one_place.py)).
+
+## Beside turncount
+
+[turncount](https://github.com/YKZidan/turncount) by Youssef Zidan came out on 25 December, a day after our first release,
+with the same aim and by another route: it cuts the predicted sheets into small pieces, numbers them with minimum cuts,
+solves again with disturbed evidence to see which numbers hold, and writes lines for the spiral fit and one surface per
+turn, in slabs of 1,200 slices. These are its own published surfaces of PHerc. Paris 4, judged like ours and at the same
+places ([turncount.py](../bench/turncount.py), then [surfaces.py](../bench/surfaces.py) and
+[certify.py](../bench/certify.py)):
+
+| PHerc. Paris 4 | sheetwalk | turncount |
+|---|---:|---:|
+| 2 million points on patches: a winding within 4 voxels | 93.2 % (55) | 76.4 % (42) |
+| the right winding within 4 voxels | 80.6 % (23) | 54.1 % (17) |
+| points on fibres: the right winding within 4 voxels | 46.2 % (20) | 27.1 % (13) |
+| points on strips along one sheet: the right winding within 4 voxels | 93.6 % (35) | 82.5 % (28) |
+| 9,782 pairs of places on counted rows: both on a winding | 91.5 % | 80.5 % |
+| of these, the right number of windings between them | 94.0 % (26), 90.9 to 96.4 | 93.1 % (25), 89.9 to 95.8 |
+| the same, where our certificate confirms every step | 97.6 % of 8,251, 95.7 to 98.9 | 99.0 % of 6,713, 98.0 to 99.8 |
+
+So the numbers of both are right equally often, and ours has more of the papyrus. The certificate was made for our windings,
+but it asks the prediction only and works on the windings of anybody. On those of turncount it is better than on ours: it
+lets 12 % of the wrong numbers through, 37 % of ours.
+
+Best of all is to ask both. For 7,590 pairs both have a number ([agree.py](../bench/agree.py)):
+
+| of these pairs | share | right |
+|---|---:|---:|
+| both say the same | 93.9 % | 97.7 %, 95.7 to 98.9 |
+| the same, and every step certified on ours | 88.8 % | 99.2 %, 98.4 to 99.7 |
+| the same, and every step certified on both | 83.0 % | **99.9 %**, 99.7 to 100.0 |
+| they differ: ours, theirs | 6.1 % | 53 %, 38 % |
+
+By chance, with the second place of every pair moved, the same number from both is right in 22 %, and in 26 % where it is
+certified on both. Both programs read the same prediction of the sheets, and both were tuned on parts of this scroll.
+
+The points of turncount are 20 voxels apart, ours 18. A finer grid changes little: with one more point between every two, in
+both, the right winding lies within 4 voxels for 94.1 % of the points on strips with ours and 84.1 % with turncount, and for
+47.2 and 29.5 % on fibres. Its own page says that 71 % of its points on patches lie on the main turn of their patch, which
+agrees with what comes out here (72.6 % of the points that lie on a turn; 88.4 % with ours).
+
+What turncount has shown and we have not: in a small spiral fit (400 slices, 2,000 steps, two runs) neighbouring turns have
+the right distance for 92.5 and 90.8 % of the pairs with its lines and for 85.5 and 82.7 % without, or for 89.0 and 86.1 %
+when the spacing of the fit without them is corrected afterwards by the best single number.
 
 ## Beside the windings of GreenTomato5
 
@@ -470,6 +517,8 @@ winding left out, and the share of its gain that comes from easy places.
 | [certify.py](../bench/certify.py) | the certificate, by rows and by fibres, beside the team's rays |
 | [atlas.py](../bench/atlas.py), [others.py](../bench/others.py) | the patches of ATLAS-15k, for ours and for windings of somebody else |
 | [herculex.py](../bench/herculex.py) | ours beside the strips of HerculeX |
+| [turncount.py](../bench/turncount.py) | the turns of turncount in the form of ours, for surfaces.py, certify.py and atlas.py |
+| [agree.py](../bench/agree.py) | how right two programs are where they say the same |
 | [heights.py](../bench/heights.py), [segments.py](../bench/segments.py) | whether the numbers stay the same along the scroll, and along published segments |
 | [corrected.py](../bench/corrected.py) | the published windings of PHerc. 0139, before and after a correction, and [where others slip](slips_PHerc0139.csv) |
 | [index.py](../bench/index.py) | [windings.csv](windings.csv), and where to look first |

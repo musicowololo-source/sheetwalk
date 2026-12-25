@@ -15,7 +15,8 @@ the upper left.*
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
 | **How right** | by 8,376 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 14 scrolls: where the confidence is 80 % or more, 98.3 % of the points have the winding of the rest of their patch (by chance 72 %). That is a quarter of the papyrus, and the files say which |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
-| **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree. These are its published rays, of the model of August as far as we can tell; the [newer ones](https://huggingface.co/scrollprize/winding_surface_model) were not run. Both know this scroll |
+| **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree. These are its published rays, of the model of August as far as we can tell; [ToukoUrsin](https://github.com/ToukoUrsin/wsm-v3-bridge) finds the one of December level with them on neighbouring windings. Both know this scroll |
+| **Beside turncount** | on 2 million points of patches that people verified on PHerc. Paris 4, the right winding lies within 4 voxels for 80.6 % with ours (by chance 23 %), for 54.1 % with its turns (17 %). On the rows that people counted both numbers are right equally often, and where the two agree and `certify` confirms both, for 99.9 % of 6,301 pairs ([more](docs/how_right.md#beside-turncount)) |
 | **Open one** | [in VC3D, in five steps](#open-a-winding-in-vc3d); its own renderer draws them as they are, tried on three scrolls |
 | **Begin here** | [the surest place of every winding](docs/windings.csv), and the [table of all scrolls](#all-scrolls) |
 | **Make them yourself** | [four commands](#the-commands); PHerc. Paris 4 takes two hours on four processor cores |
@@ -187,6 +188,22 @@ What HerculeX does better: its strip has no seams, while 10.2 % of our pairs lie
 lost; its grid is finer, 8 voxels against 18; and it holds less papyrus twice. Where both have a surface,
 its surface lies as close to the sheet as ours.
 
+**Beside turncount** by Youssef Zidan, which came out on 25 December, a day after our release, and numbers the
+turns of whole scrolls by another route:
+
+| PHerc. Paris 4 | sheetwalk | turncount |
+|---|---:|---:|
+| patches: points with a winding within 4 voxels | **93.2 %** (55) | 76.4 % (42) |
+| with the right winding within 4 voxels | **80.6 %** (23) | 54.1 % (17) |
+| 9,782 pairs of places on counted rows: both on a winding | **91.5 %** | 80.5 % |
+| of these, the right number of windings between them | 94.0 % (26) | 93.1 % (25) |
+| the same, where every step between them is certified | 97.6 % (26) | **99.0 %** (26) |
+
+The last line is our `certify` on both: it works on the windings of anybody, and better on those of turncount than on ours.
+Best is to ask both: where they give the same number and every step is certified on both, it is right for 99.9 % of 6,301
+pairs (99.7 to 100.0, by chance 26 %). What turncount has shown and we have not: its lines make a small spiral fit better
+([all of it](docs/how_right.md#beside-turncount)).
+
 **By windings that somebody else has corrected.** Of the 37 published windings of PHerc. 0139, ten came out
 again on 25 December without their slips to neighbouring sheets, undone with
 [layerslip](https://github.com/cwklurks/layerslip) by cwklurks. Our numbers there agree with the first
@@ -287,6 +304,10 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
   did so before us: slab by slab, also with exact minimum cuts and several counts. [21
   scrolls](https://huggingface.co/datasets/broekzak/herculex_sheets) are published, as one strip each: 14 in
   its present mode, ten of them also here, and seven in an older one, PHerc. 0268 among them.
+- [turncount](https://github.com/YKZidan/turncount) by Youssef Zidan has the same aim as sheetwalk and also needs only four
+  processor cores: it cuts the predicted sheets into small pieces, numbers them with minimum cuts, solves again with disturbed
+  evidence to see which numbers hold, and writes lines for the spiral fit and a surface for every turn, in slabs. PHerc.
+  Paris 4, 0125, 1447 and a part of PHerc. 0139 are done.
 - [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts gives whole surface tracks an
   integer winding with exact minimum cuts, on a laptop.
 - [windcon](https://github.com/praysimanjuntak/windcon) by Pray Apostel finds paths that stay on one winding,
@@ -306,6 +327,18 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
 - [layerslip](https://github.com/cwklurks/layerslip) finds where a published winding changes sheets and
   undoes it. Its [set of 25 December](https://huggingface.co/datasets/connaaa/PHerc0139-windings-40-49-layerslip)
   corrects ten of the 37 windings of PHerc. 0139 that we are judged by (see above).
+  [onesheet](https://github.com/praysimanjuntak/onesheet) by Pray Apostel finds such places, too, and cuts there;
+  [windcert](https://github.com/Raj037/windcert) by Raj037 keeps only rays whose steps close to a loop.
+- [pherc139-unrolled](https://github.com/AndreasHad04/pherc139-unrolled) by Andreas Hadjinicolaou lays out PHerc. 0139
+  turn by turn, 108 numbered turns over the whole height, also without any trace.
+- [wsm-v3-bridge](https://github.com/ToukoUrsin/wsm-v3-bridge) by ToukoUrsin turns the team's newest winding model into rays
+  for the spiral fit, for PHerc. 0125, 0358 and 1447. [winding-sync](https://github.com/abundantjoe/winding-sync) by Joseph
+  Balmaceda takes the steps from the scan itself and makes them agree as whole numbers, and
+  [winding-ruler](https://github.com/pscamillo/winding-ruler) by pscamillo has measured what windings counted by people give
+  the spiral fit.
+- Maps from the older scans into those of 23 December: [vctomo-align](https://github.com/AndreasHad04/vctomo-align),
+  [scroll-relink](https://github.com/milosontheGIT/scroll-relink) and [carryover](https://github.com/vidigoat/carryover) have
+  them for 19 to 21 scrolls. Ours cover eleven and [agree with the first two](docs/scans.md#the-scans-of-23-december).
 - The minimum cut algorithm is the one of Y. Boykov and V. Kolmogorov (IEEE PAMI 26(9), 2004).
 
 ## Who wrote this

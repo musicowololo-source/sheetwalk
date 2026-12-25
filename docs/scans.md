@@ -53,7 +53,11 @@ names). A place in such a volume is not where it was in the old one, in which al
 lie: the slices begin up to 77 voxels earlier and are 0.3 % closer together. [new_scans.json](new_scans.json) tells for
 eleven scrolls where every point has gone, for half of the places to less than a voxel: for all ten for which the Grand
 Prize names such a scan, and for PHerc. 0343. Where the team has published its own map, for the volume of PHerc. 0125 of 2
-December, ours differs from it by a quarter of a voxel.
+December, ours differs from it by a quarter of a voxel. Such maps are not new here:
+[vctomo-align](https://github.com/AndreasHad04/vctomo-align) and [scroll-relink](https://github.com/milosontheGIT/scroll-relink)
+have them for 19 scrolls, [carryover](https://github.com/vidigoat/carryover) for 21, all three with published surfaces already
+moved. The first two and ours were made independently, and agree: the matrices put a place less than 0.6 voxels apart in the
+median on ten scrolls, 1.0 on PHerc. 1447. vctomo-align adds a finer correction, which ours has not.
 
 The windings need not be made anew. `sheetwalk read --newest` looks for the ink in the new scan, in the same places and with
 pixels of the same size:
