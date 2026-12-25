@@ -16,7 +16,7 @@ the upper left.*
 | **How right** | by 8,376 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 14 scrolls: where the confidence is 80 % or more, 98.3 % of the points have the winding of the rest of their patch (by chance 72 %). That is a quarter of the papyrus, and the files say which |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
 | **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree. These are its published rays, of the model of August as far as we can tell; the [newer ones](https://huggingface.co/scrollprize/winding_surface_model) were not run. Both know this scroll |
-| **Open one** | [in VC3D, in five steps](#open-a-winding-in-vc3d) |
+| **Open one** | [in VC3D, in five steps](#open-a-winding-in-vc3d); its own renderer draws them as they are, tried on three scrolls |
 | **Begin here** | [the surest place of every winding](docs/windings.csv), and the [table of all scrolls](#all-scrolls) |
 | **Make them yourself** | [four commands](#the-commands); PHerc. Paris 4 takes two hours on four processor cores |
 | **For the spiral fit** | numbered patches, rows, strips, rays, axis and shell, [as villa reads them](#with-the-spiral-fit) |
@@ -59,7 +59,7 @@ below work on them as if they had been made here.
 5. Click the winding in the list of surfaces. Its confidence comes with it as a channel.
 
 For the other scrolls the [table](#all-scrolls) names the scan, the `L` and a winding to begin with. We took
-these steps from the source of VC3D of 21 December 2026 and have not tried them in the running program.
+these steps from the source of VC3D of 21 December 2026 and have not clicked through them ourselves.
 
 This draws a winding without opening anything (where `L` is 0, leave out `#vc-base-scale=2`; full names of
 the scans: [scans.md](docs/scans.md)):
@@ -67,6 +67,11 @@ the scans: [scans.md](docs/scans.md)):
 ```sh
 vc_render_tifxyz -s PHerc0332/windings/w035 --scale 1 -g 0 --tif-output w035 -v "https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/PHerc0332/volumes/20251211183505-2.399um-0.2m-78keV-masked.zarr#vc-base-scale=2"
 ```
+
+This one we have tried, with the ready-made VC3D of 25 December (`54e1f07`): in the middle of winding 35 of PHerc.
+0332, 52 of PHerc. 0813 and 103 of PHerc. Paris 4, on 5,000 × 5,000 pixels each, what VC3D draws and what
+sheetwalk reads there correlate by 0.97 to 0.98, and by 0.24 at most when one is 40 pixels aside
+([the program](bench/vc3d.py), [the run](https://github.com/musicowololo-source/sheetwalk/actions/runs/51764433264)).
 
 ## The text of PHerc. Paris 4
 

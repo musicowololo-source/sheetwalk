@@ -450,5 +450,6 @@ winding left out, and the share of its gain that comes from easy places.
 | [heights.py](../bench/heights.py), [segments.py](../bench/segments.py) | whether the numbers stay the same along the scroll, and along published segments |
 | [index.py](../bench/index.py) | [windings.csv](windings.csv), and where to look first |
 | [flatten.py](../bench/flatten.py) | how true to scale the windings are |
+| [vc3d.py](../bench/vc3d.py) | what VC3D's own renderer draws from a winding, beside the scan as sheetwalk reads it |
 | [picture.py](../bench/picture.py), [one_place.py](../bench/one_place.py) | two of the pictures |
 | [traced.py](../bench/traced.py), [renumber.py](../bench/renumber.py) | no tests: the first reads for the others what people marked, the second lets an old count begin at number 1 |
