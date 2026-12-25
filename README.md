@@ -236,6 +236,12 @@ tuned on these 16 scrolls:
 
 Such small patches cannot tell whether a number is right from one end of the scroll to the other.
 
+**By the patches of sheetvote**, which reach further. It traces every place of a scroll about five times and keeps what the
+tracings agree on, 81,664 patches on six of our scrolls. Two places on one patch, 1 to 1.5 cm apart, lie on one winding of ours in
+61 to 89 % (29 to 41), and in 88 to 95 % (31 to 50) where our confidence is 80 % or more; on PHerc. 0125 in 77.8 % (41) with ours and
+in 56.4 % (35) with the turns of turncount. sheetvote reads the same surface prediction as we do, so both can be wrong at the same
+place ([scroll by scroll](docs/how_right.md#by-the-patches-of-sheetvote-on-six-scrolls)).
+
 **Beside HerculeX** by Adam Betka, which lays a scroll out as one strip; ten scrolls are in both:
 
 | 3,331 patches of ATLAS-15k | sheetwalk | HerculeX |
@@ -408,6 +414,8 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
   undoes it. Its [set of 25 December](https://huggingface.co/datasets/connaaa/PHerc0139-windings-40-49-layerslip)
   corrects ten of the 37 windings of PHerc. 0139 that we are judged by (see above).
   [onesheet](https://github.com/praysimanjuntak/onesheet) by Pray Apostel finds such places, too, and cuts there;
+  [sheetvote](https://github.com/samvsnvsn/sheetvote) by samvsnvsn traces every place about five times, cuts where the tracings
+  disagree, and has published the patches that are left for six scrolls, all of them here too;
   [windcert](https://github.com/Raj037/windcert) by Raj037 keeps only rays whose steps close to a loop.
 - [pherc139-unrolled](https://github.com/AndreasHad04/pherc139-unrolled) by Andreas Hadjinicolaou lays out PHerc. 0139
   turn by turn, 108 numbered turns over the whole height, also without any trace.

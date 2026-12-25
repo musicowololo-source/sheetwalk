@@ -8,7 +8,8 @@ version.
   surface](#is-the-surface-on-the-sheet), [the ink](#is-the-ink-on-the-surface), [the
   confidence](#it-knows-where-it-is-unsure)
 - [The certificate](#the-certificate), and [beside the team's winding model](#beside-the-teams-winding-model)
-- 16 scrolls, [by the patches of ATLAS-15k](#by-10153-patches-on-16-scrolls)
+- 16 scrolls, [by the patches of ATLAS-15k](#by-10153-patches-on-16-scrolls), and six [by those of
+  sheetvote](#by-the-patches-of-sheetvote-on-six-scrolls)
 - Beside others: [HerculeX](#beside-herculex), [turncount](#beside-turncount), [the windings of
   GreenTomato5](#beside-the-windings-of-greentomato5),
   [37 published windings of PHerc. 0139](#pherc-0139-by-37-published-windings)
@@ -222,6 +223,30 @@ points to which sheetwalk gives a confidence of 80 % or more ([atlas.py](../benc
 So the confidence means the same on every one of these scrolls: where it is high, the winding stays on its sheet.
 What such small patches cannot tell is whether the number of the winding is right from one end of the scroll to the
 other.
+
+## By the patches of sheetvote on six scrolls
+
+[sheetvote](https://github.com/samvsnvsn/sheetvote) by samvsnvsn came out on 25 December, after our windings. It traces every
+place of a scroll about five times from random starts and keeps the patches on which the tracings agree, 81,664 of them on
+these six scrolls. They are wider than those of ATLAS-15k, so they can ask over the length of a word: how often do two places
+on one patch lie on one and the same winding of ours ([votes.py](../bench/votes.py))? `sure` is again where our confidence is
+80 % or more, here at both places.
+
+| scroll | patches | on it | 2 to 4 mm apart | 10 to 15 mm apart | 2 to 4 mm, sure | 10 to 15 mm, sure |
+|---|---:|---:|---:|---:|---:|---:|
+| PHerc. 0125 | 18,401 | 92.0 % (52) | 81.4 % (52) | 77.8 % (41) | 97.1 % (68) | 91.1 % (49) |
+| PHerc. 0191 | 12,371 | 87.0 % (52) | 78.9 % (46) | 71.6 % (29) | 96.1 % (57) | 89.5 % (31) |
+| PHerc. 0211 | 10,958 | 91.3 % (53) | 81.9 % (50) | 79.6 % (37) | 96.6 % (62) | 89.8 % (40) |
+| PHerc. 0257 | 7,589 | 85.1 % (50) | 73.0 % (44) | 61.0 % (30) | 96.6 % (64) | 88.1 % (50) |
+| PHerc. 1203 | 12,633 | 91.4 % (53) | 79.7 % (45) | 76.2 % (30) | 95.7 % (55) | 88.9 % (31) |
+| PHerc. 1447 | 19,712 | 87.7 % (48) | 87.1 % (56) | 88.6 % (39) | 96.2 % (63) | 95.1 % (42) |
+
+Not all that is missing need be our mistake. By ATLAS-15k 3 to 10 % of the pairs on a patch of sheetvote lie on two sheets, says
+its own page. And it reads the same prediction of the sheets as we do: where that runs from one sheet into the next, both can
+follow it.
+
+The turns of [turncount](#beside-turncount) for PHerc. 0125 by the same patches: 63.8 % (33) of the places have a turn within 4
+voxels, and two places 2 to 4 mm apart lie on one turn in 84.5 % (58), 10 to 15 mm apart in 56.4 % (35).
 
 ## Beside HerculeX
 
@@ -534,6 +559,7 @@ winding left out, and the share of its gain that comes from easy places.
 | [confidence.py](../bench/confidence.py) | the formula of the confidence |
 | [certify.py](../bench/certify.py) | the certificate, by rows and by fibres, beside the team's rays |
 | [atlas.py](../bench/atlas.py), [others.py](../bench/others.py) | the patches of ATLAS-15k, for ours and for windings of somebody else |
+| [votes.py](../bench/votes.py) | how far a line stays on one winding, by the patches of sheetvote |
 | [herculex.py](../bench/herculex.py) | ours beside the strips of HerculeX |
 | [turncount.py](../bench/turncount.py) | the turns of turncount in the form of ours, for surfaces.py, certify.py and atlas.py |
 | [agree.py](../bench/agree.py) | how right two programs are where they say the same |
