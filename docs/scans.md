@@ -43,7 +43,8 @@ one that is open. So `meta.json` of every winding that this version of sheetwalk
 
 The windings of the release scrolls-1.0.0 were written before and do not have it. For them VC3D makes the UUID itself from a
 "UUID namespace", and "Bind to the active volume" with the scale 1 tells it the scan, see [the five
-steps](../README.md#open-a-winding-in-vc3d).
+steps](../README.md#open-a-winding-in-vc3d). Or [describe.py](../bench/describe.py) writes it into a whole scroll at once:
+`python bench/describe.py PHerc0211`.
 
 ## The scans of 23 December
 
