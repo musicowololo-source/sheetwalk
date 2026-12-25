@@ -39,5 +39,9 @@ version = { attr = "sheetwalk.__version__" }
 [tool.ruff]
 line-length = 120
 
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E731"]  # a short function with a name is written as a lambda here
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

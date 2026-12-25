@@ -11,6 +11,7 @@ The Lasagna arrays are the only thing to download beside it, see `fetch_lasagna`
 """
 
 import json
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from .volumes import WORKERS, read_file
 
 STEP = 20.0  # voxels between the points of the shell
 RAYS = "winding_inference"
+HOME = "https://github.com/musicowololo-source/sheetwalk/"  # the UUID of a surface is made from this and its name
 
 
 def write(scroll, out, z_range=None, log=print):
@@ -85,9 +87,24 @@ def area(points):
     return float(np.nansum(np.linalg.norm(np.cross(one, other), axis=-1))) / 2
 
 
+def scan(facts):
+    """Which scan a surface lies in, for its description in the words of VC3D and villa's object store.
+
+    facts: what is known of the scroll, as in the catalog
+    volume_uuid is the number of the scan on the data server. scale_factor is what a coordinate of the scan has to be
+    multiplied by to give one of ours: 1, or 0.25 where the predictions were made on level 2 of a finer scan. Both
+    let VC3D refuse a surface when another scan is open. Patches and shell go without: the spiral fit takes its
+    volume from the manifest, and that counts in our voxels.
+    """
+    level = facts.get("ct", "").rsplit("/", 1)[-1]
+    known = {"volume_uuid": str(facts["volume"])} if "volume" in facts else {}
+    return known | ({"scale_factor": 1 / 2 ** int(level)} if level.isdecimal() else {})
+
+
 def write_surface(folder, points, name, step=STEP, voxel=None, about=None, **more):
     """A tifxyz folder: one image per coordinate, and its description. Returns the area in cm2, 0 if not known.
 
+    name: a name that no other surface has, with the scroll in it. Its UUID is made from this, so it stays the same
     step: voxels between neighbouring points
     voxel: size of a voxel in um
     about: more facts for the description
@@ -106,7 +123,8 @@ def write_surface(folder, points, name, step=STEP, voxel=None, about=None, **mor
     meta = dict(
         format="tifxyz",
         type="seg",
-        uuid=name,
+        uuid=str(uuid.uuid5(uuid.NAMESPACE_URL, HOME + name)),
+        name=name,
         scale=[1 / step, 1 / step],
         bbox=[found.min(0)[::-1].tolist(), found.max(0)[::-1].tolist()],
         **size,

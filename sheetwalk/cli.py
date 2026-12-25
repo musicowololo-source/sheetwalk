@@ -1,4 +1,4 @@
-"""Command line: sheetwalk scrolls | make | unroll | read | patches | lasagna | view"""
+"""Command line: sheetwalk scrolls | make | unroll | certify | read | patches | lasagna | view"""
 
 import argparse
 import json
@@ -12,6 +12,7 @@ except ImportError:  # Windows has no such count of the memory
     resource = None
 
 from . import __version__, generate, inputs, numbering, patches, reading, umbilicus, volumes
+from . import certify as certificates
 from . import unroll as surfaces
 from . import view as pictures
 
@@ -73,6 +74,14 @@ def unroll(args):
     counted(scroll, out)
     count = surfaces.unroll(scroll, out, args.z, args.windings, args.every, log)
     log(f"{count} unrolled windings in {out / surfaces.FOLDER}")
+
+
+def certify(args):
+    log, out, scroll = logger(), Path(args.out), open_scroll(args.scroll)
+    counted(scroll, out)
+    if not any((out / surfaces.FOLDER).glob("w*/z.tif")):
+        sys.exit(f"no windings in {out} yet, run `sheetwalk unroll` first")
+    certificates.certify(scroll, out, args.z, log)
 
 
 def read(args):
@@ -175,6 +184,11 @@ def main(argv=None):
     )
     unroll_.set_defaults(run=unroll)
 
+    certify_ = commands.add_parser(
+        "certify", help="mark where the surface prediction itself says that the next winding is the next sheet"
+    )
+    certify_.set_defaults(run=certify)
+
     read_ = commands.add_parser("read", help="draw unrolled windings the way one reads them: the papyrus, and its ink")
     read_.add_argument("--windings", nargs=2, type=int, metavar=("FROM", "TO"), help="only these (default: all)")
     read_.add_argument(
@@ -228,11 +242,11 @@ def main(argv=None):
     view_.set_defaults(run=view)
 
     made = "folder made by `make`"
-    folders = (make_, "folder to write"), (unroll_, made), (read_, made), (cut_, made)
+    folders = (make_, "folder to write"), (unroll_, made), (certify_, made), (read_, made), (cut_, made)
     for command, folder in (*folders, (fetch, "folder to write"), (view_, made)):
         command.add_argument("scroll", help="name, see `sheetwalk scrolls`, or a JSON file with the same fields")
         command.add_argument("out", help=folder)
-    for command in (make_, unroll_, read_, cut_, fetch):
+    for command in (make_, unroll_, certify_, read_, cut_, fetch):
         command.add_argument("--z", nargs=2, type=int, metavar=("FROM", "TO"), help="only this range of voxels")
     args = parser.parse_args(argv)
     args.run(args)

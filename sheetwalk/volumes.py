@@ -5,6 +5,7 @@ import mmap
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import numcodecs
@@ -180,6 +181,23 @@ class Ring:
         return out
 
 
+def load_bricks(surface, ring, job):
+    """Put one chunk i, j, k of a surface prediction into a ring, cut in bricks of one bit per voxel."""
+    chunk = surface.chunk(*job)
+    if chunk is None or not chunk.any():
+        return
+    packed, used = pack_bricks(chunk)
+    rows = ring.rows(int(used.sum()))
+    ring.data[0][rows] = packed[used]
+    place = np.full(len(used), -1, np.int32)
+    place[used] = rows
+    n = [c // BRICK for c in chunk.shape]
+    for a, layer in enumerate(place.reshape(n)):
+        z, y, x = job[0] * n[0] + a, job[1] * n[1], job[2] * n[2]
+        room = ring.index[z % len(ring.index)][y : y + n[1], x : x + n[2]]
+        room[:] = layer[: room.shape[0], : room.shape[1]]
+
+
 class Window:
     """A sliding z window of one scroll, or of one tile of its plane, for the kernels.
 
@@ -221,7 +239,7 @@ class Window:
                 if i * c // BRICK not in self.bricks.held:
                     self.bricks.held |= set(range(i * c // BRICK, (i + 1) * c // BRICK))
                     jobs += [(i, j, k) for j, k in self._in_box(s.surface, 1)]
-            list(pool.map(self._load_mask, jobs))
+            list(pool.map(partial(load_bricks, s.surface, self.bricks), jobs))
             jobs = [(i, j, k) for i in new for j, k in self._occupied(i)] if self.only != "surface" else []
             self.fields.held |= set(new)
             for ring in (self.bricks, self.fields):
@@ -235,21 +253,6 @@ class Window:
             for a, b, c, n in zip(self.box[::2], self.box[1::2], array.chunks[1:], array.grid()[1:])
         ]
         return [(j, k) for j in ranges[0] for k in ranges[1]]
-
-    def _load_mask(self, job):
-        chunk = self.scroll.surface.chunk(*job)
-        if chunk is None or not chunk.any():
-            return
-        packed, used = pack_bricks(chunk)
-        rows = self.bricks.rows(int(used.sum()))
-        self.bricks.data[0][rows] = packed[used]
-        place = np.full(len(used), -1, np.int32)
-        place[used] = rows
-        n = [c // BRICK for c in chunk.shape]
-        for a, layer in enumerate(place.reshape(n)):
-            z, y, x = job[0] * n[0] + a, job[1] * n[1], job[2] * n[2]
-            room = self.bricks.index[z % len(self.bricks.index)][y : y + n[1], x : x + n[2]]
-            room[:] = layer[: room.shape[0], : room.shape[1]]
 
     def _occupied(self, layer):
         """Field chunks of one layer with papyrus in them or right beside them."""

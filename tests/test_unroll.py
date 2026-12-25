@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import uuid
 from itertools import product
 
 import numpy as np
@@ -12,7 +13,7 @@ from PIL import Image
 from scipy.ndimage import map_coordinates
 
 from sheetwalk import cli, contour, field, flatten, layers, patches, reading, unroll, volumes
-from sheetwalk.inputs import read_surface
+from sheetwalk.inputs import read_surface, scan, write_surface
 from sheetwalk.kernels import Mask, pack_bricks
 from sheetwalk.numbering import NONE
 
@@ -101,6 +102,34 @@ def test_the_area_is_that_of_the_known_squares(unrolled):
         squares = (there[1:, 1:] & there[1:, :-1] & there[:-1, 1:] & there[:-1, :-1]).sum()
         written = json.loads((out / "windings" / f"w{number:03d}" / "meta.json").read_text())
         assert written["area_cm2"] == pytest.approx(squares * (STEP * 9.4e-4) ** 2, rel=0.1)
+
+
+def test_a_winding_says_what_it_is_and_in_which_scan_it_lies(unrolled):
+    """VC3D imports a surface by its canonical UUID, and only into the scan that it names."""
+    _, out = unrolled
+    places = sorted((out / "windings").iterdir())
+    written = [json.loads((place / "meta.json").read_text()) for place in places]
+    assert [about["name"] for about in written] == [f"paper_{place.name}" for place in places]
+    assert all(str(uuid.UUID(about["uuid"])) == about["uuid"] for about in written)
+    assert len({about["uuid"] for about in written}) == len(places)
+    assert {(about["volume_uuid"], about["scale_factor"]) for about in written} == {("1", 1)}
+    # the spiral fit takes the volume of the shell from the manifest
+    assert "volume_uuid" not in json.loads((out / "outer_shell" / "meta.json").read_text())
+
+
+def test_the_same_winding_always_has_the_same_uuid(tmp_path):
+    points = np.stack(np.meshgrid([10.0], np.arange(5.0, 9), np.arange(5.0, 9), indexing="ij"), -1)[0]
+    write_surface(tmp_path, points, "PHerc0211_w019")
+    assert json.loads((tmp_path / "meta.json").read_text())["uuid"] == "0d1bd1f6-c97a-5a78-b156-6397b6477224"
+
+
+def test_the_scale_is_that_of_the_level_on_which_the_predictions_were_made():
+    known = volumes.catalog()
+    assert scan(known["PHerc0211"]) == dict(volume_uuid="20250821151803", scale_factor=1)
+    assert scan(known["PHerc0332"]) == dict(volume_uuid="20251211183505", scale_factor=0.25)
+    assert {scan(entry)["scale_factor"] for entry in known.values() if entry["voxel_size_um"] < 9.5} == {1}
+    assert {scan(entry)["scale_factor"] for entry in known.values() if entry["voxel_size_um"] > 9.5} == {0.25}
+    assert scan({}) == {}
 
 
 def test_a_stopped_run_goes_on_and_gives_the_same(unrolled, tmp_path):

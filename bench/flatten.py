@@ -18,7 +18,7 @@ import numpy as np
 import tifffile
 
 from sheetwalk import reading, rigid, volumes
-from sheetwalk.inputs import facts, read_surface, write_surface
+from sheetwalk.inputs import facts, read_surface, scan, write_surface
 from sheetwalk.unroll import turns
 
 OFF = 1.1, 1.25, 1.5
@@ -45,8 +45,10 @@ def look(place, again, pieces):
         axis, sense = volumes.Axis.read(top / "umbilicus.json"), facts(top)["spiral_outward_sense"]
         points, level = rigid.lay_flat(points, step, level[..., None], turns(points, axis, sense), pieces)
         level = np.nan_to_num(level[..., 0]).clip(0, 100).round().astype(np.uint8)
-        name = json.loads((place / "meta.json").read_text())["uuid"]
-        write_surface(place, points, name, step, facts(top).get("voxel_size_um"), confidence=level)
+        scroll = facts(top)
+        about = scan(volumes.catalog().get(scroll["name"], {}))
+        name = f"{scroll['name']}_{place.name}"
+        write_surface(place, points, name, step, scroll.get("voxel_size_um"), about, confidence=level)
     return stretched(points, step, level), json.loads((place / "meta.json").read_text()).get("area_cm2", 0)
 
 

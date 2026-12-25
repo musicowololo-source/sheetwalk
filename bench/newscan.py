@@ -148,7 +148,7 @@ def move(name, surface, out, file=KNOWN):
     entry = json.loads(Path(file).read_text())[name]
     points, step = read_surface(Path(surface))
     matrix = np.array(entry["matrix_zyx"], np.float32)
-    write_surface(Path(out), points @ matrix[:, :3].T + matrix[:, 3], Path(out).name, step)
+    write_surface(Path(out), points @ matrix[:, :3].T + matrix[:, 3], f"{name}_{Path(out).name}", step)
     print(f"{out} lies in {entry['to']}")
 
 

@@ -8,6 +8,8 @@ repository on GitHub's own machines (the logs are under Actions):
   text does, once around the scroll and a little further. Where the sheet is torn the grid has a gap, and
   loose pieces lie at their height and their turn around the axis.
   This is all you need to render a winding or to look for ink.
+  How to open one in VC3D, and which scan goes with it, is
+  [here](https://github.com/musicowololo-source/sheetwalk#open-a-winding-in-vc3d).
 - `SCROLL-sheet.png`: the whole papyrus at a glance, all windings joined to one sheet the way it lay
   before it was rolled, broken into lines that are read from the left to the right. It begins with
   the outer end at the top left. One pixel is one point of the surfaces.
