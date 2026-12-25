@@ -227,7 +227,7 @@ def main(argv=None):
     read_.add_argument(
         "--detector",
         default="argus-v3",
-        help="argus-v3 (default), reader-v4, reader-v5, or the file or address of other weights for their networks",
+        help="argus-v3 (default), reader-v4, reader-v5, studio, or the file or address of other weights for them",
     )
     read_.add_argument("--stride", type=int, help="pixels between the patches it reads (default: half a patch)")
     read_.set_defaults(run=read)

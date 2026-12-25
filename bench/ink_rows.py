@@ -17,7 +17,9 @@ together  the distance at which all strips repeat best together, and how much of
 The same is told of the control, for which the detector saw the layers in reverse order: there should be nothing. Rows
 where a strip has less than half its width of papyrus do not count, nor strips with less than 40 mm of such rows.
 --from and --to leave out what lies above and below, in mm from the upper edge of the picture, --least is the papyrus that
-a strip needs, and --shift moves all cuts to the right: what is true should not hang on where they are.
+a strip needs, and --shift moves all cuts to the right: what is true should not hang on where they are. --pool judges the
+strips of all windings together as well, for pieces that are too short to say much alone. By chance: the same after the
+rows of every winding were cut and put together anew, each winding's in its own order.
 """
 
 import argparse
@@ -37,6 +39,7 @@ DISTANCES = np.arange(4.0, 7.005, 0.01)
 ALIKE = 0.15  # mm
 BLOCKS = 3.0, 5.0  # mm
 TRIALS = 1000
+SHOWN = dict(ink="ink", control="layers in reverse order")
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -119,6 +122,20 @@ def judge(found, shift=0):
     print("   every strip:", " ".join(f"{d:.2f}" for d in distance))
 
 
+def pool(every):
+    count = min(lines.shape[1] for lines in every)
+    window = np.hanning(count)
+    waves = np.exp(-2j * np.pi * np.arange(count)[::BY] * MM / DISTANCES[:, None])
+    common = lambda some: np.concatenate([repeats(lines[:, :count] * window, waves) for lines in some]).mean(0)
+    share, random = common(every), np.random.default_rng(0)
+    chance = [common([shuffled(lines, random, True) for lines in every]).max() for _ in range(TRIALS)]
+    print(
+        f"   {sum(map(len, every))} strips together: {share.max():.3f} of the ups and downs repeat every "
+        f"{DISTANCES[share.argmax()]:.2f} mm, by chance {np.quantile(chance, 0.99):.3f} at most in 99 of 100 trials, "
+        f"{max(chance):.3f} in all"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=Path, help="folder in which `sheetwalk read` has worked")
@@ -127,7 +144,8 @@ def main():
     parser.add_argument("--to", type=float, default=np.inf, help="mm from the upper edge (default: the lower edge)")
     parser.add_argument("--least", type=float, default=40, help="mm of papyrus that a strip needs (default: 40)")
     parser.add_argument("--shift", type=float, default=0, help="mm by which all cuts are moved (default: 0)")
-    args = parser.parse_args()
+    parser.add_argument("--pool", action="store_true", help="judge all windings together too")
+    args, every = parser.parse_args(), {}
     for number in args.windings:
         name = lambda what: args.out / "read" / f"w{number:03d}_{what}.png"
         moved = round(args.shift / MM)
@@ -135,8 +153,13 @@ def main():
         rows = slice(int(args.begin / MM), int(min(args.to / MM, len(papyrus))))
         for what in ("ink", "control"):
             if name(what).exists():
-                print(f"winding {number}, {'layers in reverse order' if what == 'control' else 'ink'}")
-                judge(strips(1 - small(name(what))[:, moved:] / 255, papyrus, rows, args.least), args.shift)
+                print(f"winding {number}, {SHOWN[what]}")
+                found = strips(1 - small(name(what))[:, moved:] / 255, papyrus, rows, args.least)
+                every.setdefault(what, []).append(np.stack(list(found.values())))
+                judge(found, args.shift)
+    for what, lines in every.items() if args.pool else ():
+        print(f"all windings, {SHOWN[what]}")
+        pool(lines)
 
 
 if __name__ == "__main__":

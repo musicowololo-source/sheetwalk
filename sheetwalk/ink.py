@@ -1,6 +1,6 @@
 """Read ink on an unrolled winding with an open detector for scans of about 9 micrometres.
 
-Three detectors are known by name, others of the same two networks can be given as a file or an address:
+Four detectors are known by name, others of the same three networks can be given as a file or an address:
 
   argus-v3   (https://huggingface.co/ruiconte/argus-v3, MIT) goes on from Reader V3 by Domenico Russo;
              the network is the one of the Vesuvius Challenge team's ink_9um models, written again
@@ -9,6 +9,8 @@ Three detectors are known by name, others of the same two networks can be given 
              trained from scratch on thinner labels: it draws strokes as wide as the pen. As fast
   reader-v5  (https://huggingface.co/domenicor046/reader-v5, CC BY-NC 4.0), also by Domenico Russo; of
              its parts the one that sees the layers as a volume, see volumetric.py. 40 seconds
+  studio     (https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt, CC BY-NC 4.0) by Priyank
+             Aranke, which sees less than half a letter at a time, see studio.py. 4 minutes
 
 Nothing of the training code is needed, and the files of weights are read as plain data: nothing in
 them can run. Needs PyTorch: pip install "sheetwalk[ink]"
@@ -25,7 +27,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from . import volumetric
+from . import studio, volumetric
 from .volumes import read_file
 
 HUB = "https://huggingface.co/"
@@ -33,6 +35,8 @@ KNOWN = {
     "argus-v3": HUB + "ruiconte/argus-v3/resolve/dc8eaad65adda3722a8c57d93fb5cb98811e845b/argus-v3.pth",
     "reader-v4": HUB + "domenicor046/reader-v4/resolve/56c942feb458384fc0c7848934f67f3c6d393aaf/reader-v4.pth",
     "reader-v5": HUB + "domenicor046/reader-v5/resolve/187f7bd61d9597a01e5e46740da8bcdc55d49b6c/reader-v5.pt",
+    "studio": "https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt/releases/download/"
+    "studio-softloss-20261023/studio-softloss-20261023-ema.safetensors",
 }
 PIXEL = 9.4  # um, what they were trained on
 WIDTHS = (32, 64, 128, 256, 320, 320)
@@ -147,7 +151,10 @@ def fetch(source):
 
 def load(source="argus-v3"):
     """The network with its published weights."""
-    stored = torch.load(fetch(source), map_location="cpu", weights_only=True)
+    file = fetch(source)
+    if file.suffix == ".safetensors":
+        return studio.Studio(studio.tensors(file), short())
+    stored = torch.load(file, map_location="cpu", weights_only=True)
     if "state_dict" in stored:
         return volumetric.Reader(stored["state_dict"], short())
     found = {}
@@ -216,10 +223,13 @@ def read(network, layers, stride=None, batch=4):
 
     Patches overlap, by half if no stride is given; their middle counts most.
     """
-    patch = network.patch
+    patch, rim = network.patch, getattr(network, "rim", 0)  # rim: pixels around a patch that get no answer
+    inner = patch - 2 * rim
+    grey = getattr(network, "grey", None) or (lambda block: contrast(block, network.holes))
     stride = stride or patch // 2
     height, width = layers.shape[1:]
-    layers = np.pad(layers, ((0, 0), (0, max(0, patch - height)), (0, max(0, patch - width))))
+    layers = np.pad(layers, ((0, 0), (0, max(0, inner - height)), (0, max(0, inner - width))))
+    layers = np.pad(layers, ((0, 0), (rim, rim), (rim, rim)), "symmetric")
     ends = [n - patch for n in layers.shape[1:]]
     corners = [
         (y, x)
@@ -228,15 +238,15 @@ def read(network, layers, stride=None, batch=4):
     ]
     cut = lambda y, x: layers[:, y : y + patch, x : x + patch]
     corners = [c for c in corners if (cut(*c)[len(layers) // 2] > 0).mean() > FILLED]
-    window = np.maximum(np.outer(np.hanning(patch), np.hanning(patch)), 0.02).astype(np.float32)
-    total, weight = np.zeros((2,) + layers.shape[1:], np.float32)
+    window = np.maximum(np.outer(np.hanning(inner), np.hanning(inner)), 0.02).astype(np.float32)
+    total, weight = np.zeros((2,) + tuple(n + inner for n in ends), np.float32)
     with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16, enabled=short()):
         for k in range(0, len(corners), batch):
-            blocks = [contrast(cut(*c), network.holes)[: network.layers] for c in corners[k : k + batch]]
+            blocks = [grey(cut(*c))[: network.layers] for c in corners[k : k + batch]]
             blocks = np.stack(blocks)[:, None]
             answer = torch.sigmoid(network(torch.from_numpy(blocks)).float()).numpy()
             for (y, x), part in zip(corners[k : k + batch], answer):
-                total[y : y + patch, x : x + patch] += part * window
-                weight[y : y + patch, x : x + patch] += window
+                total[y : y + inner, x : x + inner] += part * window
+                weight[y : y + inner, x : x + inner] += window
     ink = np.where(weight > 0, total / np.maximum(weight, 1e-6), BLANK)
     return np.clip((ink - BLANK) / (FULL - BLANK), 0, 1)[:height, :width]

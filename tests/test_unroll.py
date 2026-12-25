@@ -583,6 +583,63 @@ def test_ink_is_put_together_from_patches():
     assert network(torch.zeros(2, 1, 17, 128, 128)).shape == (2, 128, 128)
 
 
+def test_a_detector_may_leave_out_the_rim_of_a_patch():
+    torch = pytest.importorskip("torch")
+    from sheetwalk import ink
+
+    stack = np.random.default_rng(0).integers(50, 200, (17, 200, 330), np.uint8)
+
+    class Middle:
+        layers, patch, rim = 16, 128, 16
+
+        def grey(self, block):
+            return block.astype(np.float32) / 255
+
+        def __call__(self, blocks):
+            return torch.logit(blocks[:, 0, 0, 16:-16, 16:-16])
+
+    level = np.clip((stack[0] / 255 - ink.BLANK) / (ink.FULL - ink.BLANK), 0, 1)
+    assert np.abs(ink.read(Middle(), stack) - level).max() < 1e-5  # every place where it belongs, up to the edge
+    assert np.abs(ink.read(Middle(), stack[:, :70, :50]) - level[:70, :50]).max() < 1e-5
+
+
+def test_studio_is_read_from_its_file_of_weights(tmp_path):
+    pytest.importorskip("torch")
+    from sheetwalk import ink
+
+    rng, weights, wide = np.random.default_rng(0), {"depth_logits": np.zeros(16)}, (3, 4, 5, 6, 7)
+
+    def step(name, a, b, size=3, norm=0, conv=2):
+        weights.update({f"{name}.{norm}.weight": np.ones(a), f"{name}.{norm}.bias": np.zeros(a)})
+        weights[f"{name}.{conv}.weight"] = rng.normal(size=(b, a, size, size, size))
+
+    weights["stem.weight"] = rng.normal(size=(3, 1, 3, 3, 3))
+    for part, widths in (("enc", wide), ("dec", wide[-2::-1])):
+        for i, n in enumerate(widths):
+            step(f"{part}.{i}.0.branch", n, n)
+            step(f"{part}.{i}.0.branch", n, n, 3, 3, 6)
+    for i in range(4):
+        step(f"down.{i}", wide[i], wide[i + 1])
+        step(f"fuse.{3 - i}", 2 * wide[i], wide[i], 1)
+        weights[f"up.{3 - i}.weight"] = rng.normal(size=(wide[i], wide[i + 1], 1, 1, 1))
+    step("head", 3, 1, 1)
+    weights["head.2.bias"] = np.zeros(1)
+
+    head, data = {"__metadata__": {"by": "a test"}}, b""
+    for name, value in weights.items():
+        data += value.astype("<f4").tobytes()
+        head[name] = dict(dtype="F32", shape=value.shape, data_offsets=[len(data) - 4 * value.size, len(data)])
+    head = json.dumps(head).encode()
+    (tmp_path / "small.safetensors").write_bytes(len(head).to_bytes(8, "little") + head + data)
+    network = ink.load(tmp_path / "small.safetensors")
+    stack = rng.integers(50, 250, (17, 130, 200), np.uint8)
+    out = ink.read(network, stack)
+    assert out.shape == (130, 200) and np.isfinite(out).all() and out.std() > 0
+    assert np.abs(out - ink.read(network, stack[::-1])).max() > 0.01  # the order of the layers matters
+    stack[stack > 200] = 255  # brighter than all it was trained on
+    assert np.abs(out - ink.read(network, stack)).max() == 0
+
+
 def test_holes_have_no_say_in_the_contrast():
     pytest.importorskip("torch")
     from sheetwalk import ink
