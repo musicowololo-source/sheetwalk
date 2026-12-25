@@ -6,7 +6,7 @@ every point. On an ordinary computer: no GPU, no earlier fit, no annotations. 19
 
 ![19 scrolls as sheets of papyrus, all at one scale](docs/all_scrolls.jpg)
 
-*2,092 windings of 19 scrolls, 20.8 m² of papyrus. Each scroll is joined to one sheet the way it lay
+*2,092 windings of 19 scrolls, 20.8 m² of surface. Each scroll is joined to one sheet the way it lay
 before it was rolled, all at one scale and broken into lines. Every sheet begins with the outer end at
 the upper left.*
 
@@ -15,7 +15,7 @@ the upper left.*
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
 | **How right** | by 8,376 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 14 scrolls: where the confidence is 80 % or more, 98.3 % of the points have the winding of the rest of their patch (by chance 72 %). That is a quarter of the papyrus, and the files say which |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
-| **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree |
+| **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree. These are its published rays, of the model of August as far as we can tell; the [newer ones](https://huggingface.co/scrollprize/winding_surface_model) were not run. Both know this scroll |
 | **Open one** | [in VC3D, in five steps](#open-a-winding-in-vc3d) |
 | **Begin here** | [the surest place of every winding](docs/windings.csv), and the [table of all scrolls](#all-scrolls) |
 | **Make them yourself** | [four commands](#the-commands); PHerc. Paris 4 takes two hours on four processor cores |
@@ -29,7 +29,8 @@ the height of the cut. Middle: the scan cut there, with our windings, winding 24
 the same cut with the sheet of HerculeX. White dots: patches of ATLAS-15k, which sheetwalk has never read.
 The place was chosen by rules, not by its looks: the scroll on which the two differ by nearly as much as on
 all ten, the slice and the window with the most patches, and the winding nearest to the middle of the window
-([one_place.py](bench/one_place.py)).*
+([one_place.py](bench/one_place.py)). The cut holds a fold: there our windings turn sharply round the tips of the
+gaps, and nobody has checked by hand whether each of them stays on one sheet; the lines of HerculeX end.*
 
 ## Get the windings
 
@@ -153,6 +154,11 @@ inputs, sheetwalk none:
 Its windings are smoother and keep their order through bad places, but they often run beside the sheet; ours
 lie on it, which is what a rendering needs. Beyond winding 65 both have less than half of the rows right.
 
+![Windings 30 and 90 of PHerc. Paris 4 on the published fit and on sheetwalk](docs/fibres.jpg)
+
+*The papyrus itself, slices 11,600 to 15,000, drawn from the scan in the same way on both. Where a surface has
+left its sheet it runs through the gap beside it and is black. White: sheetwalk has no surface there.*
+
 **By ATLAS-15k**, small surfaces by Samir Lerognon, about 4 mm wide, each traced on one sheet. Nothing was
 tuned on these 14 scrolls:
 
@@ -231,9 +237,12 @@ everything the fit asks for ([the commands](docs/spiral_fit.md)).
 
 In a small fit on 576 slices of PHerc. Paris 4, 5,000 steps on two processor cores without surface tracks,
 these files alone put 73.4 % of the points on patches nearest to the right winding, the rays of the team's
-winding model alone 39.1 %, the published fit, which was given these patches, 93.9 %. With surface tracks and
-the team's rays [windcon](https://github.com/praysimanjuntak/windcon/tree/main/experiments/annotation_free)
-has fitted all of PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
+winding model alone 39.1 %, the published fit, which was given these patches, 93.9 %. Chance was not measured
+on these slices; on the whole scroll it gives 41 to 45 % by this measure. So with rays alone the fit found
+nothing in 5,000 steps, with ours no more than with the model's: the gain comes from the numbered patches. With
+surface tracks and the team's rays
+[windcon](https://github.com/praysimanjuntak/windcon/tree/main/experiments/annotation_free) has fitted all of
+PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
 
 ## Where it fails
 
@@ -241,8 +250,9 @@ has fitted all of PHerc. 0332 without annotations. We have not run a fit of a wh
   be off by one, two or three windings. The windings beyond are still whole and in the right order, only
   their number is wrong. PHerc. 1447 has such places.
 - **A destroyed or flattened core.** In PHerc. 0191 and PHerc. 0257 the innermost sheets are gone or folded
-  over themselves; PHerc. 1299 and PHerc. 0814 are pressed flat. There the numbers of the inner windings are a
-  guess; the outer ones keep theirs all along the scroll.
+  over themselves; PHerc. 1299 and PHerc. 0814 are pressed flat; PHerc. 0268 is one dense block of which only
+  the rim is clear (47 % of its windings lie on a predicted sheet, by chance 32 %). There the numbers of the
+  inner windings are a guess; the outer ones keep theirs all along the scroll.
 - **Large folds lying flat.** Where a stack of sheets folds back on itself, a ray along the normal meets the
   same sheets twice. On PHerc. 1447 the numbers jump by four to six across one such fold.
 - **It is no better than the surface prediction.** Where the prediction has no sheet for more than a few
@@ -259,8 +269,9 @@ has fitted all of PHerc. 0332 without annotations. We have not run a fit of a wh
   [Reader V3](https://github.com/DomRusso2/reader-v3) by Domenico Russo, or with [Reader
   V5](https://github.com/DomRusso2/reader-v5) by the same author.
 - [HerculeX](https://github.com/adambetka2/HerculeX) by Adam Betka lays out whole scrolls on a laptop too, and
-  did so before us: slab by slab, also with exact minimum cuts and several counts. [14
-  scrolls](https://huggingface.co/datasets/broekzak/herculex_sheets) are published, as one strip each.
+  did so before us: slab by slab, also with exact minimum cuts and several counts. [21
+  scrolls](https://huggingface.co/datasets/broekzak/herculex_sheets) are published, as one strip each: 14 in
+  its present mode, ten of them also here, and seven in an older one, PHerc. 0268 among them.
 - [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts gives whole surface tracks an
   integer winding with exact minimum cuts, on a laptop.
 - [windcon](https://github.com/praysimanjuntak/windcon) by Pray Apostel finds paths that stay on one winding,
@@ -270,8 +281,16 @@ has fitted all of PHerc. 0332 without annotations. We have not run a fit of a wh
   number, [ScrollFiesta](https://github.com/Hob3rMallow/scrollfiesta_public) by Ben Kyles unwraps large regions
   or whole scrolls in one go.
 - [GreenTomato5](https://huggingface.co/datasets/GreenTomato5/herculaneum-winding-meshes) has published
-  windings of three scrolls, [pscamillo](https://github.com/pscamillo/vesuvius-eligible-meshes) 618 pieces of
-  windings on eight of ours.
+  single numbered windings of three scrolls (21 December), two of them ours (PHerc. 1451 and part of PHerc.
+  0814), and [strips](https://huggingface.co/datasets/GreenTomato5/herculaneum-strips) of them and of PHerc.
+  0139. [pscamillo](https://github.com/pscamillo/vesuvius-eligible-meshes) has published 618 pieces of
+  windings on eight scrolls, 278 of them on seven of ours.
+- [windsync](https://huggingface.co/datasets/mevlanayalcin/vesuvius-windsync-scrolls) makes rows and ray
+  stores for the spiral fit from rays of the team's models, for bands of six scrolls. Rows made by program
+  are therefore not new here; ours come from the surface prediction alone and cover whole scrolls.
+- [layerslip](https://github.com/cwklurks/layerslip) finds where a published winding changes sheets and
+  undoes it. Its [set of 25 December](https://huggingface.co/datasets/connaaa/PHerc0139-windings-40-49-layerslip)
+  corrects ten of the 37 windings of PHerc. 0139 that we are judged by.
 - The minimum cut algorithm is the one of Y. Boykov and V. Kolmogorov (IEEE PAMI 26(9), 2004).
 
 ## Who wrote this

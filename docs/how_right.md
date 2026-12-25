@@ -180,7 +180,9 @@ What makes the difference smaller than it looks:
   with.
 - sheetwalk has no number for 8.5 % of all pairs. On the 244 of them that a ray answers the model is right in
   74.2 % (64.9 to 82.8).
-- We take this model to be the one behind the published rays. Newer ones were not run.
+- We take this model, the winding model of August, to be the one behind the published rays. The [winding surface
+  models](https://huggingface.co/scrollprize/winding_surface_model) of December, to which the rules of the Progress
+  Prizes point, were not run.
 
 The model is a good second opinion where it has a ray: where it says what we say, for 87.1 % of the 3,317 pairs, we
 are right in 96.6 % (94.4 to 98.2), and with the certificate on top in 98.0 % (96.3 to 99.1) of the 83.1 % that both
@@ -323,8 +325,11 @@ and 66.1 % (55), and no shift of theirs as a whole makes it better ([others.py](
 
 Nothing was tuned on this scroll. The published windings cover slices 800 to 7,700. Of the points on them 88.1 % (55)
 have one of our windings within 4 voxels. With one shift for the whole scroll, because the first number is a matter of
-choice, it is the right winding for 84.7 % (17) of these, and the right one or its neighbour for 97.8 % (51). Left out
-are places where two of the published windings run on the same sheet, 16.3 % of their area.
+choice, it is their winding for 84.7 % (17) of these, and theirs or its neighbour for 97.8 % (51). Left out
+are places where two of the published windings run on the same sheet, 16.3 % of their area. The published windings
+are no clean truth: [a set of 25 December](https://huggingface.co/datasets/connaaa/PHerc0139-windings-40-49-layerslip)
+finds windings 41 and 42 on the same sheet over 74 % of the area that could be counted, 45 and 46 over 86 %, and a
+sheet left out between 46 and 47. We have not yet measured against its ten corrected windings.
 
 ## Letters that were read there before
 

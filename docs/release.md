@@ -1,5 +1,7 @@
 Every winding of 19 Herculaneum scrolls, unrolled. Four files per scroll, all made with this
-repository on GitHub's own machines (the logs are under Actions):
+repository on GitHub's own machines (the logs are under Actions): the counts with commits `efe3968`,
+`b16362e` and `6427bc4`, the windings laid flat with `bca7ad1` (PHerc. 0268 with `524d49a`), and their loose
+pieces put in place and the patches cut with `e63a490`.
 
 - `SCROLL-windings.tar.xz`: the windings, one tifxyz surface each, from the innermost, `w001`,
   outward. Each is laid flat the way the papyrus was before it was rolled: from row to row it goes

@@ -50,8 +50,9 @@ steps](../README.md#open-a-winding-in-vc3d).
 The team is making its scans anew from the raw images, with a better model of the scanner and finer detail (`vctomo` in their
 names). A place in such a volume is not where it was in the old one, in which all predictions, published segments and windings
 lie: the slices begin up to 77 voxels earlier and are 0.3 % closer together. [new_scans.json](new_scans.json) tells for ten
-scrolls of our list where every point has gone, for half of the places to less than a voxel. Where the team has published its
-own map, for the volume of PHerc. 0125 of 2 December, ours differs from it by a quarter of a voxel.
+scrolls where every point has gone, for half of the places to less than a voxel: for nine of the 19 and for PHerc. 0125. The
+Grand Prize now names such a scan for ten of its scrolls; nine of them are in the map, PHerc. 1218 is not. Where the team has
+published its own map, for the volume of PHerc. 0125 of 2 December, ours differs from it by a quarter of a voxel.
 [newscan.py](../bench/newscan.py) has measured this, and takes any surface along, one of ours or of anybody else:
 
 ```sh
