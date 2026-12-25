@@ -1,0 +1,60 @@
+name: Draw windings with VC3D
+
+# Started by hand, this takes the ready-made VC3D of the Vesuvius Challenge team and lets its own
+# renderer draw windings of the release from the scans, the way the README says. bench/vc3d.py then
+# compares the pictures with the scan as sheetwalk reads it at the same points.
+on:
+  workflow_dispatch:
+    inputs:
+      windings:
+        description: Scrolls and windings, as a JSON list
+        required: true
+        default: '["PHerc0332 w035", "PHerc0813 w052", "PHercParis4 w103"]'
+      vc3d:
+        description: Which release of ScrollPrize/villa
+        default: latest
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        winding: ${{ fromJSON(inputs.windings) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WINDING: ${{ matrix.winding }}
+      VC3D: ${{ inputs.vc3d }}
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      # what the AppImage leaves to the machine, by the list of villa's own test of it
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libglvnd0 libglx0 libegl1 libopengl0 libgl1 \
+            libgl1-mesa-dri libglx-mesa0 libx11-6 libx11-xcb1 libxcb1 libice6 libsm6 libfontconfig1 \
+            libfreetype6 libharfbuzz0b
+      - run: |
+          gh release download "$VC3D" --repo ScrollPrize/villa --pattern "VC3D-*.AppImage"
+          echo "PROGRAM=$(ls VC3D-*.AppImage), $(gh release view "$VC3D" --repo ScrollPrize/villa --json publishedAt --jq .publishedAt)" >> "$GITHUB_ENV"
+          chmod +x VC3D-*.AppImage
+          ln -s VC3D-*.AppImage vc_render_tifxyz
+      - run: |
+          read -r scroll winding <<< "$WINDING"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "$scroll-windings.tar.xz"
+          tar -xJf "$scroll-windings.tar.xz" "$scroll/windings/$winding"
+          rm "$scroll-windings.tar.xz"
+          python bench/vc3d.py "$scroll" "$scroll/windings/$winding" --renderer ./vc_render_tifxyz | tee drawn.txt
+      - run: echo "::notice title=$WINDING, $PROGRAM::$(tail -n 1 drawn.txt)"
