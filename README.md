@@ -14,7 +14,7 @@ the upper left.*
 | | |
 |---|---|
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
-| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, an open detector shows lines along three neighbouring windings, and in some of them [shapes of Greek letters](#letters-on-pherc-0125) |
+| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, an open detector shows lines along eight neighbouring windings, and in some of them [shapes of Greek letters](#letters-on-pherc-0125) |
 | **How right** | by 10,153 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 16 scrolls: where the confidence is 80 % or more, 98.2 % of the points have the winding of the rest of their patch (by chance 73 %). That is nearly a quarter of the papyrus, and the files say which |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
 | **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree. These are its published rays, of the model of August as far as we can tell; [ToukoUrsin](https://github.com/ToukoUrsin/wsm-v3-bridge) finds the one of December level with them on neighbouring windings. Both know this scroll |
@@ -43,10 +43,10 @@ gaps, and nobody has checked by hand whether each of them stays on one sheet; th
 [Argus V3](https://huggingface.co/ruiconte/argus-v3) shows it. It has not learned from this scroll. Nothing is drawn on it.*
 
 PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (25 December 2026).
-Along windings 44 to 46 the detector shows lines about 5.3 mm apart, and in some of them shapes of Greek letters.
-With the layers in reverse order they are gone, and a second detector, which sees too little at a time to make up
-a letter, shows ink in the same places. We are no papyrologists and give no reading. [The other pictures, the
-controls, and what all this does not show](docs/pherc0125.md).
+Along the upper edge of windings 42 to 49 the detector shows lines, a little more than 5 mm apart, and in some of them
+shapes of Greek letters. With the layers in reverse order they are gone. On two of the lines a second detector, which
+sees too little at a time to make up a letter, shows ink in the same places. We are no papyrologists and give no
+reading. [The other pictures, the controls, and what all this does not show](docs/pherc0125.md).
 
 ## Get the windings
 

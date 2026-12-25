@@ -1,9 +1,9 @@
 # PHerc. 0125: lines with shapes of Greek letters
 
-**On three neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, a public ink detector shows lines, and
-in some of them shapes of Greek letters. With the layers in reverse order there are none. We are no papyrologists and
-give no reading. We know of no published reading of this scroll (25 December 2026). An AI (Claude, by Anthropic) made the
-pictures, the tests and this page.**
+**On eight neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, a public ink detector shows lines, and in
+some of them shapes of Greek letters. With the layers in reverse order there are none. We are no papyrologists and give no
+reading. We know of no published reading of this scroll (25 December 2026). An AI (Claude, by Anthropic) made the pictures,
+the tests and this page.**
 
 ![Five lines at the head of a column on winding 46: the ink, the papyrus, and the control](pherc0125_letters.jpg)
 
@@ -17,6 +17,11 @@ that it learned from. Nothing is drawn on the pictures.*
 *Winding 44, 1.5 to 6.3 cm from its left edge, from the upper edge 16 cm down; the middle lies at z 13,078, y 3,338, x 4,251.
 The ticks beside it are 5.25 mm apart. At 21 of the 29 the line stands out from the gaps above and below it more than any
 tick of the control does.*
+
+![The upper 4 cm of windings 49 to 42 from end to end: the ink on the left, the control on the right](pherc0125_edge.jpg)
+
+*The upper 4.2 cm of windings 49 to 42 from end to end, the outermost above, in the order in which the scroll unrolls: 1.1 m
+of the scroll, with 274 cm² of papyrus. On the left the ink, on the right the control. Grey: no papyrus, or not read.*
 
 ## Could it be chance?
 
@@ -34,18 +39,13 @@ tick of the control does.*
   (0.88). Moved to other places, 99 of 100 correlate with less than 0.19.
 - **The first line stands at one height.** On windings 44 to 47 it is 11 to 12 mm below the edge of the papyrus, too far for
   the detector to see the edge from there, with little ink above it. Winding 47 is not as clean as the other three: it has
-  some ink above that line, and a dark patch on its control.
+  some ink above that line, and a dark patch on its control. Windings 48 and 49 have such patches too.
 - **The lines keep their distance.** See below.
 
 ![Two lines on winding 46: Argus V3, V8 with two window sizes, and V8 with the layers in reverse order](pherc0125_v8.jpg)
 
 *The same 1.8 cm of the third and fourth line of winding 46 four times. The two pictures of V8 with windows of 1.2 mm have
 the same greys.*
-
-![The upper 4 cm of windings 47, 46, 45 and 44: the ink above, the control below](pherc0125_heads.jpg)
-
-*The upper 4 cm of the four windings, the outermost on the left, in the order in which the scroll unrolls. Above the ink,
-below the control. Grey: not read.*
 
 ## Every strip by itself
 
@@ -73,8 +73,14 @@ and 12 cm come near to it, but hardly more of them agree than chance allows. Wit
 11 to 14 strips on winding 44, 5 on winding 45 and 4 to 8 on winding 46; all together they repeat as much as before, on
 winding 46 twice every 5.45 mm.
 
+The part from 8 to 42 mm below the upper edge of the eight windings is too short for single strips. All strips together
+repeat more than in 99 of 100 trials on 6 of the eight windings, with the cuts moved by 0.9, 1.9 and 2.8 mm on 7, 5 and 6.
+None of the controls ever does.
+
 Where two windings touch, the same ink can show on both. Without all places closer than 0.11 mm to a neighbour it is still
-11 strips of 30 on winding 44.
+11 strips of 30 on winding 44. And along the upper edge, where the same ink would show, the pictures of two neighbours
+correlate with 0.09 to 0.20, elsewhere with 0.08 to 0.19 at most: a little shows twice, most of the ink is each winding's
+own.
 
 ## What this does not show
 
@@ -82,9 +88,9 @@ Where two windings touch, the same ink can show on both. Without all places clos
 - These are the clearest places. At two others on winding 46, one 4 cm below the five lines and one 1 cm to the right of
   them, the detector shows so little that another AI, which was given the pictures without their names, took them for
   controls.
-- The older volume led us to windings 44 and 45. In the scan of 23 December we have looked at the upper left part of eleven
-  of the 104 windings (32, 36, 40, 44 to 48, 50, 55 and 60). Windings 36 and 48 show shapes of letters too, the other five
-  none or hardly any. The lowest 4 of the 21 cm of windings 44 to 46 have not been read.
+- The older volume led us to windings 44 and 45. In the scan of 23 December we have read the upper edge of windings 42 to
+  49 and parts of six more of the 104: winding 36 shows shapes of letters too, windings 32, 40, 50, 55 and 60 none or
+  hardly any. Below the upper 4 cm only windings 44 to 46 have been read, without the lowest 4 of their 21 cm.
 - [aneova](https://github.com/aneova/PAPIRUS) suspects a few letters in the raw scan at another place, and calls them
   tentative. We have not looked there. [keethesh](https://github.com/keethesh/vctomo-ink) found no letters with another
   detector on 37 published pieces of five scrolls, this one among them.
@@ -95,8 +101,10 @@ Where two windings touch, the same ink can show on both. Without all places clos
 pip install "sheetwalk[ink] @ git+https://github.com/musicowololo-source/sheetwalk" vc-delta3d
 # PHerc0125-windings.tar.xz and PHerc0125-count.tar.xz from the release, unpacked here
 sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900  # the five lines
-sheetwalk read PHerc0125 PHerc0125 --windings 44 47 --ink --control --newest  # a night on four processor cores
+sheetwalk read PHerc0125 PHerc0125 --windings 42 49 --ink --control --newest --z 16200 20900  # the upper edge
+sheetwalk read PHerc0125 PHerc0125 --windings 44 46 --ink --control --newest  # a night on four processor cores
 python bench/ink_rows.py PHerc0125 44 45 46
+python bench/ink_rows.py PHerc0125 42 43 44 45 46 47 48 49 --from 8 --to 42 --least 25 --shift 0
 ```
 
 The pictures and the table were made with tiles of 512 pixels, `read` takes 256, as the detector was trained. We have run the

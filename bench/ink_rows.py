@@ -16,7 +16,8 @@ together  the distance at which all strips repeat best together, and how much of
 
 The same is told of the control, for which the detector saw the layers in reverse order: there should be nothing. Rows
 where a strip has less than half its width of papyrus do not count, nor strips with less than 40 mm of such rows.
---from and --to leave out what lies above and below, in mm from the upper edge of the picture.
+--from and --to leave out what lies above and below, in mm from the upper edge of the picture, --least is the papyrus that
+a strip needs, and --shift moves all cuts to the right: what is true should not hang on where they are.
 """
 
 import argparse
@@ -30,7 +31,7 @@ from sheetwalk.reading import PIXEL
 
 BY = 4  # pixels of the picture that become one
 MM = BY * PIXEL / 1000
-WIDE, LEAST = 3.745, 40.0  # mm: a strip, and the papyrus it needs
+WIDE = 3.745  # mm
 FINE, COARSE, MOST = 0.35, 4.0, 2.5  # mm: what is kept is between these; and where it is cut off, in its spread
 DISTANCES = np.arange(4.0, 7.005, 0.01)
 ALIKE = 0.15  # mm
@@ -46,14 +47,14 @@ def small(file):
     return picture[: height * BY, : width * BY].reshape(height, BY, width, BY).mean((1, 3))
 
 
-def strips(ink, papyrus, rows):
+def strips(ink, papyrus, rows, least=40.0):
     """For every strip that can be judged its number, and how much ink each of its rows has: spread 1, 0 where nothing counts."""
     wide, found = round(WIDE / MM), {}
     for k in range(ink.shape[1] // wide):
         there = papyrus[rows, k * wide : (k + 1) * wide]
         count = there.sum(1)
         good = count >= wide / 2
-        if good.sum() * MM < LEAST:
+        if good.sum() * MM < least:
             continue
         line = np.where(there, ink[rows, k * wide : (k + 1) * wide], 0).sum(1) / np.maximum(count, 1) * good
         smooth = [
@@ -93,7 +94,7 @@ def shuffled(lines, random, together):
     return out
 
 
-def judge(found):
+def judge(found, shift=0):
     numbers, lines = list(found), np.stack(list(found.values()))
     window = np.hanning(lines.shape[1])
     waves = np.exp(-2j * np.pi * np.arange(lines.shape[1])[::BY] * MM / DISTANCES[:, None])
@@ -105,10 +106,10 @@ def judge(found):
         chance[1].append(repeats(shuffled(lines, random, True) * window, waves).mean(0).max())
     level = lambda values: np.quantile(values, 0.99)
     distance, common = DISTANCES[share.argmax(1)], share.mean(0)
-    these = slice(first, first + length)
+    these, left = slice(first, first + length), numbers[first] * WIDE + shift
     print(
         f"   run: {length} of {len(numbers)} strips, by chance {level(chance[0]):.0f} at most in 99 of 100 trials; "
-        f"{numbers[first] * WIDE / 10:.1f} to {(numbers[first] + length) * WIDE / 10:.1f} cm from the left edge, every "
+        f"{left / 10:.1f} to {(left + length * WIDE) / 10:.1f} cm from the left edge, every "
         f"{distance[these].min():.2f} to {distance[these].max():.2f} mm"
     )
     print(
@@ -124,15 +125,18 @@ def main():
     parser.add_argument("windings", type=int, nargs="+")
     parser.add_argument("--from", type=float, default=0, dest="begin", help="mm from the upper edge (default: 0)")
     parser.add_argument("--to", type=float, default=np.inf, help="mm from the upper edge (default: the lower edge)")
+    parser.add_argument("--least", type=float, default=40, help="mm of papyrus that a strip needs (default: 40)")
+    parser.add_argument("--shift", type=float, default=0, help="mm by which all cuts are moved (default: 0)")
     args = parser.parse_args()
     for number in args.windings:
         name = lambda what: args.out / "read" / f"w{number:03d}_{what}.png"
-        papyrus = small(name("papyrus")) > 0
+        moved = round(args.shift / MM)
+        papyrus = small(name("papyrus"))[:, moved:] > 0
         rows = slice(int(args.begin / MM), int(min(args.to / MM, len(papyrus))))
         for what in ("ink", "control"):
             if name(what).exists():
                 print(f"winding {number}, {'layers in reverse order' if what == 'control' else 'ink'}")
-                judge(strips(1 - small(name(what)) / 255, papyrus, rows))
+                judge(strips(1 - small(name(what))[:, moved:] / 255, papyrus, rows, args.least), args.shift)
 
 
 if __name__ == "__main__":
