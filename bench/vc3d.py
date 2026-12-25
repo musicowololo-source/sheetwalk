@@ -2,7 +2,8 @@
 
     python bench/vc3d.py PHerc0332 PHerc0332/windings/w035 --renderer ./vc_render_tifxyz
 
-.github/workflows/vc3d.yml does it with the ready-made VC3D of the Vesuvius Challenge team.
+.github/workflows/vc3d.yml does it with the ready-made VC3D of the Vesuvius Challenge team. Beside sheetwalk it needs
+the package imagecodecs, because VC3D packs its pictures.
 """
 
 import argparse
