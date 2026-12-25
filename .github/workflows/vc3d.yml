@@ -57,4 +57,4 @@ jobs:
           tar -xJf "$scroll-windings.tar.xz" "$scroll/windings/$winding"
           rm "$scroll-windings.tar.xz"
           python bench/vc3d.py "$scroll" "$scroll/windings/$winding" --renderer ./vc_render_tifxyz | tee drawn.txt
-      - run: echo "::notice title=$WINDING, $PROGRAM::$(tail -n 1 drawn.txt)"
+      - run: echo "::notice title=$WINDING with $PROGRAM::$(tail -n 1 drawn.txt)"

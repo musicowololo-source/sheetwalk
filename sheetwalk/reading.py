@@ -45,11 +45,12 @@ TORN = 1.3  # a hole is not bridged if its two sides lie so many times as far ap
 STEADY, FADE = 8.0, 40  # joining windings: rows over which the way along is smoothed, pixels in which one fades out
 
 
-def pictures(scroll, folder, z_range=None, windings=None, detectors=None, ink_map=None, pixel=PIXEL):
+def pictures(scroll, folder, z_range=None, windings=None, detectors=None, ink_map=None, pixel=PIXEL, newest=False):
     """Yields the number of every unrolled winding, and pictures of it by name.
 
     "papyrus" is the brightness of the scan on the surface. The others are made by detectors: by
     name, functions from a stack of layers, the outermost first, to a picture from 0 to 1.
+    newest: they are shown the team's newest reconstruction of the scan, and so is "papyrus"
 
     Without detectors there is a choice of
     ink_map: a published 3D map of the ink, a zarr with several resolutions. The strongest ink near the surface is "ink"
@@ -57,11 +58,12 @@ def pictures(scroll, folder, z_range=None, windings=None, detectors=None, ink_ma
     """
     size, sense = pixel / scroll.facts["voxel_size_um"], facts(folder)["spiral_outward_sense"]
     coarser = min(max(int(np.log2(pixel / PIXEL)), 0), COARSER)
-    chunks, ink = Chunks(view.scan(scroll, coarser), 2**coarser), ink_map and mapped(scroll, ink_map, pixel)
+    chunks, moved = view.newest(scroll) if newest else (Chunks(view.scan(scroll, coarser), 2**coarser), None)
+    ink = ink_map and mapped(scroll, ink_map, pixel)
 
     def drawn(group):
         if detectors:
-            return _together(group, chunks, size, scroll.axis, sense, detectors)
+            return _together(group, chunks, size, scroll.axis, sense, detectors, moved)
         return _plain(group, chunks, ink, sense)
 
     group, total = [], 0
@@ -93,10 +95,11 @@ def mapped(scroll, root, pixel):
             found = Chunks(array, scale)
 
 
-def _together(group, chunks, pixel, axis, sense, detectors):
+def _together(group, chunks, pixel, axis, sense, detectors, moved=None):
     """Pictures of windings that lie side by side in the scroll, so that each part of the scan is fetched once.
 
     group: for every winding its number, points, pixels from one point to the next, and height and width in pixels
+    moved: where points of the windings are in the scan behind `chunks`, if they are not in the same place there
     """
     offsets = np.arange(LAYERS // 2, -LAYERS // 2, -1) * pixel
     detectors = dict(papyrus=lambda layers: layers[len(layers) // 2].astype(np.float32), **detectors)
@@ -122,7 +125,7 @@ def _together(group, chunks, pixel, axis, sense, detectors):
     def layers(block):
         *_, at, points, step = block
         fine = finer(points, step, *(np.arange(s.start, s.stop) for s in at))
-        return sample(fine, normals(fine, sense), chunks, offsets)
+        return sample(moved(fine) if moved else fine, normals(fine, sense), chunks, offsets)
 
     for (*_, number, at, _, _), stack in ahead(layers, blocks):
         rows, columns = (_fade(s, n) for s, n in zip(at, pages[number]["papyrus"].shape))

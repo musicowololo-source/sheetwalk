@@ -11,7 +11,6 @@ through their shifts. VOLUME is the name of the new volume on the data server; r
 
 import json
 import sys
-import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -21,54 +20,13 @@ from scipy.ndimage import uniform_filter
 from sheetwalk import volumes
 from sheetwalk.inputs import read_surface, write_surface
 from sheetwalk.layers import Chunks
+from sheetwalk.volumes import Shards
 
 KNOWN = Path(__file__).parent.parent / "docs/new_scans.json"
 
 BLOCK = 96  # voxels
 BLOCKS = 90
 COARSE = 5  # levels: where there is papyrus is looked up in the smallest picture of the scroll
-NOWHERE = 2**64 - 1  # in the table of a shard: this chunk is empty
-
-
-class Shards:
-    """Chunks of one zarr v3 array in shards with the codec vc-delta3d, like `volumes.Zarr`."""
-
-    def __init__(self, root):
-        from vc_delta3d import Delta3D
-
-        self.root, self.codec = root.rstrip("/"), Delta3D()
-        header = json.loads(volumes.read_file(f"{self.root}/zarr.json"))
-        shards = header["codecs"][0]["configuration"]
-        self.shape, self.chunks = tuple(header["shape"]), tuple(shards["chunk_shape"])
-        self.dtype = np.dtype(header["data_type"])
-        self.side = tuple(a // b for a, b in zip(header["chunk_grid"]["configuration"]["chunk_shape"], self.chunks))
-        self.tables, self.lock = {}, threading.Lock()
-
-    def grid(self):
-        return tuple(-(-n // c) for n, c in zip(self.shape, self.chunks))
-
-    def _part(self, shard, span):
-        address = f"{self.root}/c/{'/'.join(map(str, shard))}"
-        answer = volumes._pool.request("GET", address, headers={"Range": f"bytes={span}"})
-        if answer.status == 404:
-            return None
-        if answer.status != 206:
-            raise OSError(f"HTTP {answer.status} for {address}")
-        return answer.data
-
-    def chunk(self, *index):
-        shard = tuple(i // n for i, n in zip(index, self.side))
-        with self.lock:
-            if shard not in self.tables:
-                end = self._part(shard, f"-{16 * int(np.prod(self.side)) + 4}")
-                self.tables[shard] = None if end is None else np.frombuffer(end[:-4], "<u8").reshape(*self.side, 2)
-        if self.tables[shard] is None:
-            return None
-        first, size = map(int, self.tables[shard][tuple(i % n for i, n in zip(index, self.side))])
-        if first == NOWHERE:
-            return None
-        data = self.codec.decode(self._part(shard, f"{first}-{first + size - 1}"))
-        return np.frombuffer(data, self.dtype).reshape(self.chunks)
 
 
 def inside(root, level, count, rng):

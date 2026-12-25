@@ -396,6 +396,25 @@ def test_blocks_of_a_picture_fit_together(unrolled):
             assert np.percentile(np.abs(a - b), 99) < 0.02 * a.max()
 
 
+def test_the_newest_scan_is_read_in_the_same_places(unrolled, tmp_path, monkeypatch):
+    scroll, out = unrolled
+    paper = cli.open_scroll(str(scroll.folder / "paper.json"))
+    old = layers.Chunks(reading.view.scan(paper)).box([0, 0, 0], paper.shape)
+    new = np.zeros_like(old)  # begins seven slices later, and lies three voxels further to one side
+    new[:-7, :, 3:] = old[7:, :, :-3]
+    write_zarr(tmp_path / "new.zarr", new, 64)
+    matrix = [[1, 0, 0, -7], [0, 1, 0, 0], [0, 0, 1, 3]]
+    paper.facts["newest"] = dict(ct=(tmp_path / "new.zarr").as_posix(), matrix_zyx=matrix)
+    monkeypatch.setattr(reading.view, "Shards", volumes.Zarr)
+    detectors, drawn = dict(last=lambda stack: stack[-1] / 255), []
+    for newest in (False, True):
+        pictures = reading.pictures(paper, out, (30, 220), (6, 6), detectors, newest=newest)
+        drawn.append(next(pictures)[1])
+    for name, picture in drawn[0].items():
+        assert np.ptp(picture) > 0.3 * (200 if name == "papyrus" else 1)
+        assert np.abs(picture - drawn[1][name]).max() < 0.02 * np.ptp(picture)
+
+
 def test_a_picture_is_blank_where_there_is_no_surface(unrolled, tmp_path):
     scroll, out = unrolled
     paper = cli.open_scroll(str(scroll.folder / "paper.json"))

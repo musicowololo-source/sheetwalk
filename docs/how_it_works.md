@@ -137,7 +137,8 @@ of them together 42 GB.
 `--detector reader-v5` takes the 3D part of [Reader V5](https://huggingface.co/domenicor046/reader-v5) instead, which is
 four times as slow and made for scrolls no detector has been trained on. Any other weights of the same two networks, such
 as the team's `ink_9um` models or Reader V4, can be given as a file or an address. `--control` reads every winding a second
-time with its layers in reverse order: what still shows then is no ink.
+time with its layers in reverse order: what still shows then is no ink. `--newest` looks for the ink in the scans that the
+team made anew on 23 December ([which scrolls](scans.md#the-scans-of-23-december)).
 
 ## Other scrolls
 

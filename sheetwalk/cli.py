@@ -95,6 +95,8 @@ def read(args):
         sys.exit("no 3D ink map of this scroll is known, so give the address of one: --map ZARR")
     if looking and (ink_map or (args.pixel and not args.overview)):
         sys.exit(f"--ink and --control read the scan with pixels of {reading.PIXEL} um, without --map and --pixel")
+    if args.newest and not (looking and "newest" in scroll.facts):
+        sys.exit("--newest goes with --ink or --control, for the scrolls that have been reconstructed anew")
     (out / "read").mkdir(exist_ok=True)
     if args.overview:
         files = {"ink": lambda number: out / "read" / f"w{number:03d}_ink.png"} if args.ink else {}
@@ -110,7 +112,7 @@ def read(args):
         if args.control:
             detectors["control"] = lambda layers: detectors["ink"](layers[::-1])
     kept, by = {}, reading.smaller(scroll, out, args.z, args.windings, pixel) if args.join else 1
-    for number, drawn in reading.pictures(scroll, out, args.z, args.windings, detectors, ink_map, pixel):
+    for number, drawn in reading.pictures(scroll, out, args.z, args.windings, detectors, ink_map, pixel, args.newest):
         if args.join:
             kept[number] = {name: reading.shrunk(picture, by) for name, picture in drawn.items()}
         save(drawn, f"winding {number}", out / "read" / f"w{number:03d}", log, pixel)
@@ -216,6 +218,11 @@ def main(argv=None):
     )
     read_.add_argument(
         "--control", action="store_true", help="and again with the layers in reverse order: what shows then is no ink"
+    )
+    read_.add_argument(
+        "--newest",
+        action="store_true",
+        help="look for it in the team's newest reconstruction of the same scan (needs `pip install vc-delta3d`)",
     )
     read_.add_argument(
         "--detector",

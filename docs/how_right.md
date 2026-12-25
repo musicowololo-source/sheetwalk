@@ -326,10 +326,33 @@ and 66.1 % (55), and no shift of theirs as a whole makes it better ([others.py](
 Nothing was tuned on this scroll. The published windings cover slices 800 to 7,700. Of the points on them 88.1 % (55)
 have one of our windings within 4 voxels. With one shift for the whole scroll, because the first number is a matter of
 choice, it is their winding for 84.7 % (17) of these, and theirs or its neighbour for 97.8 % (51). Left out
-are places where two of the published windings run on the same sheet, 16.3 % of their area. The published windings
-are no clean truth: [a set of 25 December](https://huggingface.co/datasets/connaaa/PHerc0139-windings-40-49-layerslip)
-finds windings 41 and 42 on the same sheet over 74 % of the area that could be counted, 45 and 46 over 86 %, and a
-sheet left out between 46 and 47. We have not yet measured against its ten corrected windings.
+are places where two of the published windings run on the same sheet, 16.3 % of their area.
+
+But the published windings are no clean truth. [layerslip](https://github.com/cwklurks/layerslip) by cwklurks finds where a
+surface slips to a neighbouring sheet, and on 25 December windings 40 to 49 were published [with that
+undone](https://huggingface.co/datasets/connaaa/PHerc0139-windings-40-49-layerslip). So we asked again, by the same rule and
+with these ten in place of the old ones:
+
+| the number of ours is theirs | on windings 40 to 49 | on all 37 |
+|---|---:|---:|
+| as first published | 74.9 % (14) | 84.9 % (17) |
+| with the ten corrected | 96.7 % (16) | 90.1 % (18) |
+
+(Counted on every fourth point of the published grid, hence 84.9 and not 84.7.)
+
+Windings 43 to 46 go from 56 to 59 % up to 96 to 98 %. What had counted against us there were slips of the published
+windings. Two things to know: layerslip reads the same surface prediction as sheetwalk, so they are not independent in
+everything; and its windings lie in another scan, from which the team's transform brings the published ones to within 0.45
+voxels of themselves (95 % to within 1.5).
+
+**Where others slip.** The same comparison tells where a published winding has left its sheet. On the ten, ours points to 30
+places of half a square centimetre or more, and layerslip has moved more than half of every one of them, 91 % of their area. On
+the other 27, of which we know no correction, there are 49 more, 56 cm² together: [slips_PHerc0139.csv](slips_PHerc0139.csv) has
+their rows and columns in the published mesh and a point in the scan. A third witness are the patches of ATLAS-15k, each traced
+on one sheet: 46 of them cross the edge of such a place, and in 42 ours stays on one winding, in 4 the published one (on the 27
+windings in 11 and 2). Where the two part on less than half a square centimetre it is open who is right: on the 27 ours in 13
+patches, the published one in 11. The numbers of ours are 24 higher: w047 is the published w023
+([corrected.py](../bench/corrected.py)).
 
 ## Letters that were read there before
 
@@ -448,6 +471,7 @@ winding left out, and the share of its gain that comes from easy places.
 | [atlas.py](../bench/atlas.py), [others.py](../bench/others.py) | the patches of ATLAS-15k, for ours and for windings of somebody else |
 | [herculex.py](../bench/herculex.py) | ours beside the strips of HerculeX |
 | [heights.py](../bench/heights.py), [segments.py](../bench/segments.py) | whether the numbers stay the same along the scroll, and along published segments |
+| [corrected.py](../bench/corrected.py) | the published windings of PHerc. 0139, before and after a correction, and [where others slip](slips_PHerc0139.csv) |
 | [index.py](../bench/index.py) | [windings.csv](windings.csv), and where to look first |
 | [flatten.py](../bench/flatten.py) | how true to scale the windings are |
 | [vc3d.py](../bench/vc3d.py) | what VC3D's own renderer draws from a winding, beside the scan as sheetwalk reads it |

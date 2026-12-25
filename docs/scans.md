@@ -49,11 +49,30 @@ steps](../README.md#open-a-winding-in-vc3d).
 
 The team is making its scans anew from the raw images, with a better model of the scanner and finer detail (`vctomo` in their
 names). A place in such a volume is not where it was in the old one, in which all predictions, published segments and windings
-lie: the slices begin up to 77 voxels earlier and are 0.3 % closer together. [new_scans.json](new_scans.json) tells for ten
-scrolls where every point has gone, for half of the places to less than a voxel: for nine of the 19 and for PHerc. 0125. The
-Grand Prize now names such a scan for ten of its scrolls; nine of them are in the map, PHerc. 1218 is not. Where the team has
-published its own map, for the volume of PHerc. 0125 of 2 December, ours differs from it by a quarter of a voxel.
-[newscan.py](../bench/newscan.py) has measured this, and takes any surface along, one of ours or of anybody else:
+lie: the slices begin up to 77 voxels earlier and are 0.3 % closer together. [new_scans.json](new_scans.json) tells for
+eleven scrolls where every point has gone, for half of the places to less than a voxel: for all ten for which the Grand
+Prize names such a scan, and for PHerc. 0343. Where the team has published its own map, for the volume of PHerc. 0125 of 2
+December, ours differs from it by a quarter of a voxel.
+
+The windings need not be made anew. `sheetwalk read --newest` looks for the ink in the new scan, in the same places and with
+pixels of the same size:
+
+```sh
+pip install vc-delta3d  # the team's format for these volumes
+sheetwalk read PHerc0211 PHerc0211 --windings 18 19 --ink --control --newest
+```
+
+These are the three lines of PHerc. 211 that were read before, in the older scan. The newest shows the same letters in the same
+places, darker, and some of them more complete, such as the Υ at the upper left:
+
+![Three lines of PHerc. 211: as published, on our windings in the older scan, in the newest, and the control in the newest](newest_scan.jpg)
+
+*From top to bottom: as published, windings 18 and 19 in the older scan, the same in the newest, and the newest with its layers in
+reverse order. Alike with the published picture, which was made from the older scan: 0.80 in the older scan, 0.76 in the newest,
+0.02 for the control (1 is the same picture; counted where all four have papyrus). On the published letters the detector is 78 % sure of ink in the older scan and
+84 % in the newest, away from them 2 % and 5 %.*
+
+[newscan.py](../bench/newscan.py) has measured the maps, and takes any surface along, one of ours or of anybody else:
 
 ```sh
 python bench/newscan.py move PHerc0813 PHerc0813/windings/w036 w036_new

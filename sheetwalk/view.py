@@ -15,7 +15,8 @@ from scipy.ndimage import map_coordinates
 
 from . import store
 from .inputs import read_surface
-from .volumes import BUCKET, Zarr
+from .layers import Chunks
+from .volumes import BUCKET, Shards, Zarr
 
 COLOURS = ((255, 92, 80), (72, 168, 255), (80, 220, 110), (255, 205, 60), (220, 110, 255), (90, 230, 225))
 NEAR = 10  # voxels in z from the slice within which crossings are shown
@@ -58,6 +59,13 @@ def scan(scroll, coarser=0):
     """The scan at the resolution of the count, or 2**coarser times coarser."""
     root, level = scroll.facts["ct"].rsplit("/", 1)
     return Zarr(f"{address(root)}/{int(level) + coarser}")
+
+
+def newest(scroll):
+    """The team's newest reconstruction of the same scan, as chunks, and a function that takes points into it: it begins
+    some slices earlier or later, and they are closer together."""
+    matrix = np.array(scroll.facts["newest"]["matrix_zyx"], np.float32)
+    return Chunks(Shards(address(scroll.facts["newest"]["ct"]))), lambda points: points @ matrix[:, :3].T + matrix[:, 3]
 
 
 def address(root):

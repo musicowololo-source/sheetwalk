@@ -16,7 +16,15 @@
   "surface": "PHerc0125/representations/predictions/surfaces/20250821151825-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
   "lasagna": "PHerc0125/representations/predictions/lasagna/20250821151825-lasagna-20260419180421/PHerc0125.lasagna.json",
   "umbilicus": "PHerc0125/representations/umbilicus/20250821151825-umbilicus-20260808111524.json",
-  "ct": "PHerc0125/volumes/20250821151825-9.362um-1.2m-113keV-masked.zarr/0"
+  "ct": "PHerc0125/volumes/20250821151825-9.362um-1.2m-113keV-masked.zarr/0",
+  "newest": {
+   "ct": "PHerc0125/volumes/20261223220532-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0027242, -6.2e-06, -2.2e-06, -1.4894586],
+    [9.2e-06, 0.9998052, -1.77e-05, 1.2625092],
+    [7.3e-06, 7.87e-05, 0.9998036, 0.7841093]
+   ]
+  }
  },
  "PHerc0139": {
   "volume": "20260102150214",
@@ -35,7 +43,15 @@
   "lasagna": "PHerc0191/representations/predictions/lasagna/20250821151635-lasagna-20260419180421/PHerc0191.lasagna.json",
   "umbilicus": null,
   "ct": "PHerc0191/volumes/20250821151635-9.362um-1.2m-113keV-masked.zarr/0",
-  "sense": "CW"
+  "sense": "CW",
+  "newest": {
+   "ct": "PHerc0191/volumes/20261223220531-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.002661, -9.8e-06, -4.95e-05, 0.1117743],
+    [-2.6e-06, 1.0000332, -3.2e-06, 0.2846319],
+    [1.6e-06, -2.18e-05, 1.0000933, 0.0972974]
+   ]
+  }
  },
  "PHerc0211": {
   "volume": "20250821151803",
@@ -44,7 +60,15 @@
   "lasagna": "PHerc0211/representations/predictions/lasagna/20250821151803-lasagna-20260419180421/PHerc0211.lasagna.json",
   "umbilicus": "PHerc0211/representations/umbilicus/20250821151803-umbilicus-20260808112626.json",
   "ct": "PHerc0211/volumes/20250821151803-9.362um-1.2m-113keV-masked.zarr/0",
-  "sense": "ACW"
+  "sense": "ACW",
+  "newest": {
+   "ct": "PHerc0211/volumes/20261223201402-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0028286, -9.62e-05, -2.99e-05, -1.23576],
+    [-1.8e-06, 0.9999435, 6.7e-06, 0.6717565],
+    [5.1e-06, 5.36e-05, 1.0000605, -0.1202718]
+   ]
+  }
  },
  "PHerc0257": {
   "volume": "20250821151750",
@@ -53,7 +77,15 @@
   "lasagna": "PHerc0257/representations/predictions/lasagna/20250821151750-lasagna-20260419180421/PHerc0257.lasagna.json",
   "umbilicus": null,
   "ct": "PHerc0257/volumes/20250821151750-9.362um-1.2m-113keV-masked.zarr/0",
-  "sense": "CW"
+  "sense": "CW",
+  "newest": {
+   "ct": "PHerc0257/volumes/20261223202814-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.002769, 8.29e-05, -4.84e-05, -1.8346077],
+    [-4.9e-06, 0.9999055, -6.18e-05, 0.7534937],
+    [1.17e-05, -2e-05, 0.999865, 0.5086372]
+   ]
+  }
  },
  "PHerc0268": {
   "volume": "20251110183117",
@@ -62,7 +94,15 @@
   "lasagna": "PHerc0268/representations/predictions/lasagna/20251110183117-lasagna-20260419180421/PHerc0268.lasagna.json",
   "umbilicus": null,
   "ct": "PHerc0268/volumes/20251110183117-8.640um-1.2m-116keV-masked.zarr/0",
-  "sense": "CW"
+  "sense": "CW",
+  "newest": {
+   "ct": "PHerc0268/volumes/20261223214137-8.640um-1.2m-116keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0032301, 6.41e-05, -2.96e-05, -43.8830064],
+    [-3.03e-05, 0.9999618, -3e-07, 0.7620078],
+    [1.64e-05, 8.8e-06, 1.0000534, -0.3852898]
+   ]
+  }
  },
  "PHerc0332": {
   "volume": "20251211183505",
@@ -80,7 +120,15 @@
   "lasagna": "PHerc0343/representations/predictions/lasagna/20250521140437-lasagna-20260419180421/PHerc0343.lasagna.json",
   "umbilicus": null,
   "ct": "PHerc0343/volumes/20250521140437-8.640um-1.2m-116keV-masked.zarr/0",
-  "sense": "CW"
+  "sense": "CW",
+  "newest": {
+   "ct": "PHerc0343/volumes/20261223155043-8.640um-1.2m-116keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0032432, -0.0001513, -4.78e-05, -54.6297419],
+    [3.2e-06, 0.9998286, 1.68e-05, 0.6387887],
+    [3e-06, 6.69e-05, 0.9997515, 0.767884]
+   ]
+  }
  },
  "PHerc0358": {
   "volume": "20250821151737",
@@ -89,7 +137,15 @@
   "lasagna": "PHerc0358/representations/predictions/lasagna/20250821151737-lasagna-20260419180421/PHerc0358.lasagna.json",
   "umbilicus": "PHerc0358/representations/umbilicus/20250821151737-umbilicus-20260922235631.json",
   "ct": "PHerc0358/volumes/20250821151737-9.362um-1.2m-113keV-masked.zarr/0",
-  "sense": "ACW"
+  "sense": "ACW",
+  "newest": {
+   "ct": "PHerc0358/volumes/20261223203033-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0026757, 0.0003025, -7.85e-05, -37.6604382],
+    [-7.5e-06, 0.9999802, -9.4e-06, 0.1618505],
+    [2.21e-05, -3.51e-05, 0.9999509, 0.1202634]
+   ]
+  }
  },
  "PHerc0800": {
   "volume": "20250521135224",
@@ -107,7 +163,15 @@
   "lasagna": "PHerc0813/representations/predictions/lasagna/20250821151723-lasagna-20260419180421/PHerc0813.lasagna.json",
   "umbilicus": "PHerc0813/representations/umbilicus/20250821151723-umbilicus-20260924033203.json",
   "ct": "PHerc0813/volumes/20250821151723-9.362um-1.2m-113keV-masked.zarr/0",
-  "sense": "CW"
+  "sense": "CW",
+  "newest": {
+   "ct": "PHerc0813/volumes/20261223203449-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0026632, -8.3e-06, -3.46e-05, -1.8942499],
+    [7.9e-06, 0.9999895, -2.67e-05, 1.081393],
+    [-4.9e-06, -4.44e-05, 0.9999828, 1.3348141]
+   ]
+  }
  },
  "PHerc0814": {
   "volume": "20260309142202",
@@ -133,7 +197,15 @@
   "surface": "PHerc1203/representations/predictions/surfaces/20250820131727-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
   "lasagna": "PHerc1203/representations/predictions/lasagna/20250820131727-lasagna-20260419180421/PHerc1203.lasagna.json",
   "umbilicus": "PHerc1203/representations/umbilicus/20250820131727-umbilicus-20260924035533.json",
-  "ct": "PHerc1203/volumes/20250820131727-9.362um-1.2m-113keV-masked.zarr/0"
+  "ct": "PHerc1203/volumes/20250820131727-9.362um-1.2m-113keV-masked.zarr/0",
+  "newest": {
+   "ct": "PHerc1203/volumes/20261223201356-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0026336, -3e-07, 4.29e-05, -2.1659222],
+    [-9.2e-06, 1.0000316, 3.36e-05, 0.4637508],
+    [2.5e-06, 5.5e-05, 1.0001327, -0.1418522]
+   ]
+  }
  },
  "PHerc1218": {
   "volume": "20250521120456",
@@ -142,7 +214,15 @@
   "lasagna": "PHerc1218/representations/predictions/lasagna/20250521120456-lasagna-20260419180421/PHerc1218.lasagna.json",
   "umbilicus": null,
   "ct": "PHerc1218/volumes/20250521120456-8.640um-1.2m-116keV-masked.zarr/0",
-  "sense": "CW"
+  "sense": "CW",
+  "newest": {
+   "ct": "PHerc1218/volumes/20261223210333-8.640um-1.2m-116keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.0032755, 4.4e-06, 4.9e-06, -73.629844],
+    [-1.42e-05, 1.0000167, 2.64e-05, 0.0805812],
+    [1e-07, -2.26e-05, 0.999886, 0.5600554]
+   ]
+  }
  },
  "PHerc1299": {
   "volume": "20260309130042",
@@ -160,7 +240,15 @@
   "lasagna": "PHerc1447/representations/predictions/lasagna/20250521151220-lasagna-20260419180421/PHerc1447.lasagna.json",
   "umbilicus": null,
   "ct": "PHerc1447/volumes/20250521151220-8.640um-1.2m-116keV-masked.zarr/0",
-  "sense": "ACW"
+  "sense": "ACW",
+  "newest": {
+   "ct": "PHerc1447/volumes/20261223155235-8.640um-1.2m-116keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr/0",
+   "matrix_zyx": [
+    [1.003284, 0.0001428, 2.5e-06, -77.4425527],
+    [1.9e-06, 0.9999803, -2.27e-05, 0.1487483],
+    [-5.2e-06, 2.11e-05, 0.9999732, 0.1234775]
+   ]
+  }
  },
  "PHerc1451": {
   "volume": "20260319101107",

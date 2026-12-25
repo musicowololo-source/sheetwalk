@@ -187,6 +187,13 @@ What HerculeX does better: its strip has no seams, while 10.2 % of our pairs lie
 lost; its grid is finer, 8 voxels against 18; and it holds less papyrus twice. Where both have a surface,
 its surface lies as close to the sheet as ours.
 
+**By windings that somebody else has corrected.** Of the 37 published windings of PHerc. 0139, ten came out
+again on 25 December without their slips to neighbouring sheets, undone with
+[layerslip](https://github.com/cwklurks/layerslip) by cwklurks. Our numbers there agree with the first
+version on 74.9 % (14) of the points and with the corrected one on **96.7 %** (16). On the other 27 windings
+ours points to [49 more places](docs/slips_PHerc0139.csv) that look wrong
+([how far to trust this list](docs/how_right.md#pherc-0139-by-37-published-windings)).
+
 **By letters that were read there before.** Three of this autumn's First Letters prizes went to scrolls of
 our list: [PHerc. 343](https://github.com/Nieuwlaar/pherc343-first-letters) by Erwin Nieuwlaar, [PHerc.
 211](https://scrollprize.substack.com/p/first-letters-emerge-from-pherc-211) by Priyank Aranke, and [PHerc.
@@ -200,6 +207,9 @@ the same places. Here is the second; [the other two](docs/how_right.md#letters-t
 the layers in reverse order. In the second line stands καὶ ... τῆι διαφ..., as the papyrology team of the
 Vesuvius Challenge reads it. The correlation of our ink with the published picture is 0.79, that of the
 control 0.03.*
+
+The scan of 23 December, made anew by the team, shows the same lines darker ([side by
+side](docs/scans.md#the-scans-of-23-december)): `sheetwalk read --newest` finds every point of a winding there.
 
 We knew where to look. That a detector shows letters on these windings where nobody has read any is not
 shown here.
@@ -295,7 +305,7 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
   are therefore not new here; ours come from the surface prediction alone and cover whole scrolls.
 - [layerslip](https://github.com/cwklurks/layerslip) finds where a published winding changes sheets and
   undoes it. Its [set of 25 December](https://huggingface.co/datasets/connaaa/PHerc0139-windings-40-49-layerslip)
-  corrects ten of the 37 windings of PHerc. 0139 that we are judged by.
+  corrects ten of the 37 windings of PHerc. 0139 that we are judged by (see above).
 - The minimum cut algorithm is the one of Y. Boykov and V. Kolmogorov (IEEE PAMI 26(9), 2004).
 
 ## Who wrote this
