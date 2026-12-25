@@ -48,9 +48,11 @@ V5](https://huggingface.co/domenicor046/reader-v5). Below, the controls: the sam
 came out before this scan did, and none names this scroll among those that it learned from.*
 
 PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (25 December 2026).
-Along the upper edge of windings 42 to 49 Argus V3 and Reader V4 show lines, a little more than 5 mm apart. On winding 44
-there are [ten in a row](docs/pherc0125_lines.jpg) with shapes of Greek letters, in a column of 15 cm. We are no papyrologists
-and give no reading. [The other pictures, the controls, and what all this does not show](docs/pherc0125.md).
+Along the upper edge of windings 42 to 49 Argus V3 and Reader V4 show lines, a little more than 5 mm apart. [Three windings
+read down to 17 cm](docs/pherc0125_across.jpg) show whole columns of them, at four places more than chance gives anywhere, and
+none with the layers reversed. In the clearest, on winding 44, [ten lines in a row](docs/pherc0125_lines.jpg) have shapes of
+Greek letters. We are no papyrologists and give no reading. [The other pictures, the controls, and what all this does not
+show](docs/pherc0125.md).
 
 ## Get the windings
 

@@ -2,8 +2,9 @@
 
 **On eight neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, public ink detectors show lines, and in
 some of them shapes of Greek letters. Four detectors by three authors draw the same shapes, one of them although it sees only
-1.2 mm of papyrus at a time, less than half a letter. We are no papyrologists and give no reading. We know of no published
-reading of this scroll (25 December 2026). An AI (Claude, by Anthropic) made the pictures, the tests and this page.**
+1.2 mm of papyrus at a time, less than half a letter. On the three windings that were read down to 17 cm the ink stands in
+columns, one line every 5.2 to 5.3 mm. We are no papyrologists and give no reading. We know of no published reading of this
+scroll (25 December 2026). An AI (Claude, by Anthropic) made the pictures, the tests and this page.**
 
 ![Five lines at the head of a column on winding 46: the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_letters.jpg)
 
@@ -30,10 +31,9 @@ same way by the first three, the controls by the first two; the middle lies at z
 
 ![The whole column on winding 44 from the upper edge 16 cm down: the papyrus, the ink and the controls of both detectors](pherc0125_column.jpg)
 
-*The whole column, from the upper edge 16 cm down. The ticks beside it are 5.25 mm apart, and where the first one stands comes
-from Argus V3 alone. At 21 of the 28 its line stands out from the gaps above and below more than at any tick of its control,
-halfway between the ticks at 2 of 27. With Reader V4 it is 23, and 3. Grey: no papyrus, or not read by both. [This piece
-as a surface for VC3D](pherc0125_column.tar.xz), upright as here, 1 MB.*
+*The whole column, from the upper edge 16 cm down. The ticks beside it are 5.25 mm apart; the lines rise to the right, by
+about 8 mm in 10 cm. Grey: no papyrus, or not read by both. [This piece as a surface for VC3D](pherc0125_column.tar.xz), upright as
+here, 1 MB.*
 
 ![The upper 4 cm of windings 49 to 42 from end to end: the ink on the left, the control on the right](pherc0125_edge.jpg)
 
@@ -90,48 +90,45 @@ checked.
 - **The first line stands at one height.** On windings 44 to 47 it is 11 to 12 mm below the edge of the papyrus, too far for
   the detector to see the edge from there, with little ink above it. Winding 47 is not as clean as the other three: it has
   some ink above that line, and a dark patch on its control. Windings 48 and 49 have such patches too.
-- **The lines keep their distance.** See below.
+- **The lines stand in columns, at one distance.** See below.
 
-## Every strip by itself
+## The lines stand in columns
 
-A test that needs no letter ([ink_rows.py](../bench/ink_rows.py)): cut the winding into upright strips 3.7 mm wide, and ask
-each alone at which distance between 4 and 7 mm its ink repeats on the way down. Bare papyrus answers anything, the strips of
-one column give the same answer. We wrote the test down before the detector had seen this scan, but the older volume had
-already shown us the lines on windings 44 and 45.
+A test that needs no letter ([ink_rows.py](../bench/ink_rows.py)): take a piece of a winding 4 cm wide, average its ink along
+straight lines that run right across it, and ask along which slope, and at which distance between 4 and 7 mm, it repeats best
+on the way down. We slid this piece along the three windings that were read from the upper edge to 17 cm below it.
 
-![Every strip of three windings with the distance at which its ink repeats](pherc0125_rows.png)
+![Windings 44, 45 and 46 whole: the ink by Argus V3, its control, and how much of the ink repeats along straight lines](pherc0125_across.jpg)
 
-| | all strips together: share that repeats | by chance at most \* | mm between lines | neighbouring strips that agree | by chance at most \* |
-|---|---:|---:|---:|---:|---:|
-| winding 44 | **11.3 %** | 4.8 % | 5.27 | **13** of 33 | 4 |
-| the same, control | 3.3 % | 3.4 % | 5.93 | 2 | 3 |
-| winding 45 | **7.4 %** | 4.2 % | 5.23 | 4 of 34 | 4 |
-| the same, control | 3.6 % | 3.6 % | 6.56 | 3 | 4 |
-| winding 46 | **6.2 %** | 4.1 % | 5.27 | 4 of 34 | 3 |
-| the same, control, upper 9 cm only | 6.2 % | 6.6 % | 6.08 | 2 | 4 |
-| the column on winding 44 by Reader V4 | **14.8 %** | 5.9 % | 5.23 | **12** of 14 | 3 |
-| the same, control | 3.1 % | 3.7 % | 5.98 | 2 | 3 |
+*Windings 44, 45 and 46 from end to end, 13.6 cm wide and 16.6 cm high. Grey: no papyrus, or not read; of winding 46 we have
+the control of the upper 9 cm only. Below, blue is the ink and grey the control; the dashed line is the most that any place
+gave in 1,000 trials in which the rows were cut into pieces of 3 to 5 mm and put together in another order.*
 
-\* in 99 of 100 trials in which the ink was cut into pieces of 3 to 5 mm and put together in another order
+| | cm from the left edge | share of the ups and downs that repeats | by chance anywhere at most | mm between lines |
+|---|---:|---:|---:|---:|
+| winding 44 | 1 to 5 | **39 %** | 24 % | 5.23 |
+| | 9 to 13 | **27 %** | 24 % | 5.32 |
+| winding 45 | 9 to 13 | **39 %** | 25 % | 5.23 |
+| winding 46 | 7 to 11 | **31 %** | 22 % | 5.32 |
+| left column of winding 44 by Reader V4 | 1 to 5 | **38 %** | 22 % | 5.23 |
 
-So the ink of all three windings repeats at nearly the same distance, more than chance would have it, and none of the controls
-does. Strip by strip only winding 44 is clear, between 1 and 6 cm from its left edge; on the other two the strips between 9
-and 12 cm come near to it, but hardly more of them agree than chance allows. With the strips cut at three other places it is
-11 to 14 strips on winding 44, 5 on winding 45 and 4 to 8 on winding 46; all together they repeat as much as before, on
-winding 46 twice every 5.45 mm. Reader V4 has read the column on winding 44 only, 1.2 to 6.5 cm from the left edge: wherever
-the cuts lie, 12 of its 14 strips give the same distance, and 2 or 3 of its control.
+The controls reach 17, 18 and 24 %, by chance 22, 23 and 28 % at most, and that of Reader V4 12 %. With pieces of 3 cm the
+lines stand out at the same four places, with pieces of 5 cm at the first, the third and the fourth. Lines that bend, as
+those in the left half of winding 46 seem to, this test does not find.
 
-The part from 8 to 42 mm below the upper edge of the eight windings is too short for single strips. All strips of a winding
-together repeat more than in 99 of 100 trials on 5 to 7 of the eight windings by Argus V3, depending on where the cuts lie,
-and none of the controls does; by Reader V4 on 2 or 3 only, and once a control. All eight windings together are clear: 18 % of
-the ups and downs repeat every 5.4 mm by Argus V3, 15 % every 5.3 mm by Reader V4, wherever the cuts lie, and in 1,000 trials
-never more than 13 and 12 %. The controls repeat most at 7 mm, where the range of the test ends, with 10 to 11 %, about what
-chance gives.
-
-Where two windings touch, the same ink can show on both. Without all places closer than 0.11 mm to a neighbour it is still
-11 strips of 30 on winding 44. And along the upper edge, where the same ink would show, the pictures of two neighbours
-correlate with 0.09 to 0.20, elsewhere with 0.08 to 0.19 at most: a little shows twice, most of the ink is each winding's
-own.
+- **Every strip by itself.** The same question to upright strips 3.7 mm wide, each alone: on winding 44 13 of 33 strips, side
+  by side, give the same distance, 5.2 to 5.3 mm, by chance 4 at most in 99 of 100 trials, in the control 2. Wherever the
+  cuts lie it is 11 to 14. Reader V4 has read the 14 strips of the left column there: 12 of them give the same distance, by
+  chance 3, in the control 2 or 3. On windings 45 and 46 hardly more strips agree than chance allows. This test we wrote down
+  before the detector had seen the scan, the one above after we had seen that the lines rise.
+- **The upper edge of eight windings.** The part from 8 to 42 mm below it is too short for a winding alone, but all strips of
+  windings 42 to 49 together are clear: 18 % of the ups and downs repeat every 5.4 mm by Argus V3, 15 % every 5.3 mm by Reader
+  V4, wherever the cuts lie, and in 1,000 trials never more than 13 and 12 %. The controls repeat most at 7 mm, where the
+  range of the test ends, with 10 to 11 %, about what chance gives.
+- **It is each winding's own ink.** Where two windings touch, the same ink can show on both. Without all places closer than
+  0.11 mm to a neighbour the lines still stand out, on winding 44 with 51 and 42 % (by chance at most 38 %), on winding 45
+  with 42 % (31 %). And along the upper edge, where the same ink would show, the pictures of two neighbours correlate with
+  0.09 to 0.20, elsewhere with 0.08 to 0.19 at most: a little shows twice, most does not.
 
 ## What this does not show
 
@@ -157,6 +154,7 @@ sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z
 sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --newest --z 18330 18970 --detector studio  # the third line, an hour
 sheetwalk read PHerc0125 PHerc0125 --windings 42 49 --ink --control --newest --z 16200 20900  # the upper edge
 sheetwalk read PHerc0125 PHerc0125 --windings 44 46 --ink --control --newest  # a night on four processor cores
+python bench/ink_rows.py PHerc0125 44 45 46 --from 8 --to 166 --across 40
 python bench/ink_rows.py PHerc0125 44 45 46
 python bench/ink_rows.py PHerc0125 42 43 44 45 46 47 48 49 --from 8 --to 42 --least 25 --shift 0 --pool
 ```

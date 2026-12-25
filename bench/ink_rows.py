@@ -20,6 +20,11 @@ where a strip has less than half its width of papyrus do not count, nor strips w
 a strip needs, and --shift moves all cuts to the right: what is true should not hang on where they are. --pool judges the
 strips of all windings together as well, for pieces that are too short to say much alone. By chance: the same after the
 rows of every winding were cut and put together anew, each winding's in its own order.
+
+--across WIDE asks more: do straight lines run across a piece that is WIDE mm wide? Its ink is averaged along them, for
+every slope from 16 mm down to 16 mm up in 10 cm, and asked at which slope and distance it repeats best. Every piece of
+the winding is tried, a quarter of its width further each time. By chance: the most that any of them gives after all
+rows were cut and put together anew, everywhere in the same way.
 """
 
 import argparse
@@ -38,6 +43,7 @@ FINE, COARSE, MOST = 0.35, 4.0, 2.5  # mm: what is kept is between these; and wh
 DISTANCES = np.arange(4.0, 7.005, 0.01)
 ALIKE = 0.15  # mm
 BLOCKS = 3.0, 5.0  # mm
+SLOPES = np.arange(-0.16, 0.1601, 0.02)  # how much a line rises on its way to the right
 TRIALS = 1000
 SHOWN = dict(ink="ink", control="layers in reverse order")
 
@@ -50,23 +56,51 @@ def small(file):
     return picture[: height * BY, : width * BY].reshape(height, BY, width, BY).mean((1, 3))
 
 
+def down(ink, there, least):
+    """How much ink each row has: spread 1, 0 where it lacks papyrus. None if too many rows do."""
+    count = there.sum(1)
+    good = count >= there.shape[1] / 2
+    if good.sum() * MM < least:
+        return None
+    line = np.where(there, ink, 0).sum(1) / np.maximum(count, 1) * good
+    smooth = [
+        gaussian_filter1d(line, s / MM) / np.maximum(gaussian_filter1d(good * 1.0, s / MM), 1e-3)
+        for s in (FINE, COARSE)
+    ]
+    line = np.where(good, smooth[0] - smooth[1], 0)
+    return np.clip(line / (line[good].std() + 1e-9), -MOST, MOST)
+
+
 def strips(ink, papyrus, rows, least=40.0):
-    """For every strip that can be judged its number, and how much ink each of its rows has: spread 1, 0 where nothing counts."""
-    wide, found = round(WIDE / MM), {}
-    for k in range(ink.shape[1] // wide):
-        there = papyrus[rows, k * wide : (k + 1) * wide]
-        count = there.sum(1)
-        good = count >= wide / 2
-        if good.sum() * MM < least:
-            continue
-        line = np.where(there, ink[rows, k * wide : (k + 1) * wide], 0).sum(1) / np.maximum(count, 1) * good
-        smooth = [
-            gaussian_filter1d(line, s / MM) / np.maximum(gaussian_filter1d(good * 1.0, s / MM), 1e-3)
-            for s in (FINE, COARSE)
-        ]
-        line = np.where(good, smooth[0] - smooth[1], 0)
-        found[k] = np.clip(line / (line[good].std() + 1e-9), -MOST, MOST)
-    return found
+    """For every strip that can be judged its number, and how much ink each of its rows has."""
+    wide = round(WIDE / MM)
+    places = {k: (rows, slice(k * wide, (k + 1) * wide)) for k in range(ink.shape[1] // wide)}
+    found = {k: down(ink[at], papyrus[at], least) for k, at in places.items()}
+    return {k: line for k, line in found.items() if line is not None}
+
+
+def leaning(ink, papyrus, least=40.0):
+    """For every slope how much ink the lines have that run across a piece, by their height in its middle, or None."""
+    height, width = ink.shape
+    found = []
+    for slope in SLOPES:
+        at = np.arange(height)[:, None] - np.rint(slope * (np.arange(width) - width / 2)).astype(int)
+        there, at = (at >= 0) & (at < height), at.clip(0, height - 1)
+        found.append(down(np.take_along_axis(ink, at, 0), np.take_along_axis(papyrus, at, 0) & there, least))
+    return None if any(line is None for line in found) else np.stack(found)
+
+
+def pieces(ink, papyrus, rows, wide, least=40.0):
+    """Left edge in mm -> what leaning gives, for every piece of this width that can be judged."""
+    wide = round(wide / MM)
+    places = {left * MM: (rows, slice(left, left + wide)) for left in range(0, ink.shape[1] - wide + 1, wide // 4)}
+    found = {left: leaning(ink[at], papyrus[at], least) for left, at in places.items()}
+    return {left: lines for left, lines in found.items() if lines is not None}
+
+
+def waves_of(count):
+    """A window over so many rows, and the waves of all distances."""
+    return np.hanning(count), np.exp(-2j * np.pi * np.arange(count)[::BY] * MM / DISTANCES[:, None])
 
 
 def repeats(lines, waves):
@@ -99,8 +133,7 @@ def shuffled(lines, random, together):
 
 def judge(found, shift=0):
     numbers, lines = list(found), np.stack(list(found.values()))
-    window = np.hanning(lines.shape[1])
-    waves = np.exp(-2j * np.pi * np.arange(lines.shape[1])[::BY] * MM / DISTANCES[:, None])
+    window, waves = waves_of(lines.shape[1])
     share = repeats(lines * window, waves)
     length, first = longest(numbers, share)
     chance, random = [[], []], np.random.default_rng(0)
@@ -124,8 +157,7 @@ def judge(found, shift=0):
 
 def pool(every):
     count = min(lines.shape[1] for lines in every)
-    window = np.hanning(count)
-    waves = np.exp(-2j * np.pi * np.arange(count)[::BY] * MM / DISTANCES[:, None])
+    window, waves = waves_of(count)
     common = lambda some: np.concatenate([repeats(lines[:, :count] * window, waves) for lines in some]).mean(0)
     share, random = common(every), np.random.default_rng(0)
     chance = [common([shuffled(lines, random, True) for lines in every]).max() for _ in range(TRIALS)]
@@ -134,6 +166,17 @@ def pool(every):
         f"{DISTANCES[share.argmax()]:.2f} mm, by chance {np.quantile(chance, 0.99):.3f} at most in 99 of 100 trials, "
         f"{max(chance):.3f} in all"
     )
+
+
+def across(found):
+    """For every piece its left edge, the share that repeats, at which distance and slope; and the most by chance."""
+    lines = np.concatenate(list(found.values()))
+    window, waves = waves_of(lines.shape[1])
+    waves, random = waves[::3], np.random.default_rng(0)
+    share = repeats(lines * window, waves).reshape(len(found), len(SLOPES), -1)
+    chance = [repeats(shuffled(lines, random, True) * window, waves).max() for _ in range(TRIALS)]
+    best = [np.unravel_index(piece.argmax(), piece.shape) for piece in share]
+    return [(left, s.max(), DISTANCES[::3][d], SLOPES[k]) for left, s, (k, d) in zip(found, share, best)], chance
 
 
 def main():
@@ -145,6 +188,7 @@ def main():
     parser.add_argument("--least", type=float, default=40, help="mm of papyrus that a strip needs (default: 40)")
     parser.add_argument("--shift", type=float, default=0, help="mm by which all cuts are moved (default: 0)")
     parser.add_argument("--pool", action="store_true", help="judge all windings together too")
+    parser.add_argument("--across", type=float, metavar="WIDE", help="judge pieces of this width, in mm, as one")
     args, every = parser.parse_args(), {}
     for number in args.windings:
         name = lambda what: args.out / "read" / f"w{number:03d}_{what}.png"
@@ -154,7 +198,21 @@ def main():
         for what in ("ink", "control"):
             if name(what).exists():
                 print(f"winding {number}, {SHOWN[what]}")
-                found = strips(1 - small(name(what))[:, moved:] / 255, papyrus, rows, args.least)
+                ink = 1 - small(name(what))[:, moved:] / 255
+                if args.across:
+                    found, chance = across(pieces(ink, papyrus, rows, args.across, args.least))
+                    print(
+                        f"   by chance, at the best of all places, {np.quantile(chance, 0.99):.3f} of the ups and downs "
+                        f"repeat at most in 99 of 100 trials, {max(chance):.3f} in all"
+                    )
+                    for left, share, distance, slope in found:
+                        print(
+                            f"   {(left + args.shift) / 10:4.1f} to {(left + args.shift + args.across) / 10:4.1f} cm from "
+                            f"the left edge: {share:.3f}, every {distance:.2f} mm, along lines that rise "
+                            f"{100 * slope:3.0f} mm in 10 cm" + (" *" if share > max(chance) else "")
+                        )
+                    continue
+                found = strips(ink, papyrus, rows, args.least)
                 every.setdefault(what, []).append(np.stack(list(found.values())))
                 judge(found, args.shift)
     for what, lines in every.items() if args.pool else ():
