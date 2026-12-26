@@ -86,7 +86,7 @@ class Zarr:
 
 
 class Shards:
-    """The same for a zarr v3 array in shards with the codec vc-delta3d, from a URL (needs `pip install vc-delta3d`)."""
+    """The same for a zarr v3 array in shards with the codec vc-delta3d, from a URL (needs version 0.3 of it or later)."""
 
     def __init__(self, root):
         from vc_delta3d import Delta3D

@@ -3,6 +3,7 @@
 import json
 import shutil
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from itertools import product
 
 import numpy as np
@@ -383,12 +384,12 @@ def test_blocks_of_a_picture_fit_together(unrolled):
     paper = cli.open_scroll(str(scroll.folder / "paper.json"))
     detectors = dict(mean=lambda stack: stack.mean(0) / 255)
     whole = dict(reading.pictures(paper, out, windings=(5, 7), detectors=detectors))
-    for together in (reading.TOGETHER, 1):  # all windings at the same time, or one after the other
+    for together, streams in ((reading.TOGETHER, 3), (1, 1)):  # all windings at the same time, or one after the other
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(reading, "TOGETHER", together)
             patch.setattr(reading, "SIDE", 100)
             patch.setattr(reading, "OVER", 30)
-            blocks = dict(reading.pictures(paper, out, windings=(5, 7), detectors=detectors))
+            blocks = dict(reading.pictures(paper, out, windings=(5, 7), detectors=detectors, streams=streams))
         assert list(whole) == list(blocks) == [5, 6, 7]
         for number, name in product(whole, ("papyrus", "mean")):
             a, b = whole[number][name], blocks[number][name]
@@ -585,6 +586,21 @@ def test_ink_is_put_together_from_patches():
     assert np.abs(ink.read(larger, stack)[:, :100] - level).max() < 1e-2
     network = ink.Network((1, 1, 1, 1, 1, 1)).eval()
     assert network(torch.zeros(2, 1, 17, 128, 128)).shape == (2, 128, 128)
+
+
+def test_threads_are_shared_among_the_blocks_that_are_read_at_the_same_time():
+    torch = pytest.importorskip("torch")
+    from sheetwalk import ink
+
+    before = torch.get_num_threads()
+    try:
+        for threads, streams, each in ((1, 1, 1), (3, 3, 1), (8, ink.STREAMS, 8 // ink.STREAMS)):
+            torch.set_num_threads(threads)
+            assert ink.streams() == streams
+            with ThreadPoolExecutor(1) as pool:
+                assert pool.submit(torch.get_num_threads).result() == each
+    finally:
+        torch.set_num_threads(before)
 
 
 def test_a_detector_may_leave_out_the_rim_of_a_patch():

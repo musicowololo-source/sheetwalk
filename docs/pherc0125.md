@@ -156,7 +156,7 @@ those in the left half of winding 46 seem to, this test does not find.
 ## Repeat it
 
 ```sh
-pip install "sheetwalk[ink] @ git+https://github.com/musicowololo-source/sheetwalk" vc-delta3d
+pip install "sheetwalk[ink] @ git+https://github.com/musicowololo-source/sheetwalk" "vc-delta3d>=0.3"
 # PHerc0125-windings.tar.xz and PHerc0125-count.tar.xz from the release, unpacked here
 sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900  # the five lines
 sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900 --detector reader-v4  # writes over the first

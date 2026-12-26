@@ -103,11 +103,11 @@ def read(args):
         sheets, pixel = reading.overview(scroll, out, args.windings, args.join, files, ink_map, args.pixel)
         save(sheets, "all windings", out / "read" / "overview", log, pixel, by=1)
         return
-    detectors = {}
+    detectors, streams = {}, 1
     if looking:
         from . import ink  # needs PyTorch, nothing else does
 
-        network = ink.load(args.detector)
+        network, streams = ink.load(args.detector), ink.streams()
         if args.patch:
             if not isinstance(network, ink.Network) or args.patch % 32:
                 sys.exit("--patch takes a multiple of 32, and only argus-v3 and reader-v4 read patches of any size")
@@ -116,7 +116,9 @@ def read(args):
         if args.control:
             detectors["control"] = lambda layers: detectors["ink"](layers[::-1])
     kept, by = {}, reading.smaller(scroll, out, args.z, args.windings, pixel) if args.join else 1
-    for number, drawn in reading.pictures(scroll, out, args.z, args.windings, detectors, ink_map, pixel, args.newest):
+    for number, drawn in reading.pictures(
+        scroll, out, args.z, args.windings, detectors, ink_map, pixel, args.newest, streams
+    ):
         if args.join:
             kept[number] = {name: reading.shrunk(picture, by) for name, picture in drawn.items()}
         save(drawn, f"winding {number}", out / "read" / f"w{number:03d}", log, pixel)
@@ -226,7 +228,7 @@ def main(argv=None):
     read_.add_argument(
         "--newest",
         action="store_true",
-        help="look for it in the team's newest reconstruction of the same scan (needs `pip install vc-delta3d`)",
+        help="look for it in the team's newest reconstruction of the same scan (needs vc-delta3d 0.3 or later)",
     )
     read_.add_argument(
         "--detector",

@@ -43,6 +43,7 @@ WIDTHS = (32, 64, 128, 256, 320, 320)
 BLANK, FULL = 0.25, 0.75  # its answers for bare papyrus and for ink: the labels were smoothed
 FILLED = 0.3  # share of a patch that must be papyrus
 ORDER = torch.channels_last  # of the numbers of a flat image in memory: faster on a processor
+STREAMS = 4  # most blocks that are read at the same time, for the sake of memory
 
 
 def _act(x):
@@ -170,6 +171,17 @@ def load(source="argus-v3"):
     return network.eval()
 
 
+def streams():
+    """How many blocks can be read at the same time, each by its own share of the threads.
+
+    That takes two thirds of the time that one after the other takes, each by all threads.
+    """
+    threads = torch.get_num_threads()
+    count = min(threads, STREAMS)
+    torch.set_num_threads(threads // count)
+    return count
+
+
 @cache
 def short():
     """Whether this processor is quicker with numbers of half the length (bfloat16).
@@ -218,12 +230,13 @@ def _quantile(values, count, share):
     return first + (second - first) * (place - int(place))
 
 
-def read(network, layers, stride=None, batch=4):
+def read(network, layers, stride=None):
     """Ink in a stack of layers, the outermost first: 0 for bare papyrus, 1 for ink.
 
     Patches overlap, by half if no stride is given; their middle counts most.
     """
     patch, rim = network.patch, getattr(network, "rim", 0)  # rim: pixels around a patch that get no answer
+    batch = 4 if patch <= 256 else 1  # patches that are read at once: together they are a little faster
     inner = patch - 2 * rim
     grey = getattr(network, "grey", None) or (lambda block: contrast(block, network.holes))
     stride = stride or patch // 2

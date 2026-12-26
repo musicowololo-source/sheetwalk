@@ -45,12 +45,15 @@ TORN = 1.3  # a hole is not bridged if its two sides lie so many times as far ap
 STEADY, FADE = 8.0, 40  # joining windings: rows over which the way along is smoothed, pixels in which one fades out
 
 
-def pictures(scroll, folder, z_range=None, windings=None, detectors=None, ink_map=None, pixel=PIXEL, newest=False):
+def pictures(
+    scroll, folder, z_range=None, windings=None, detectors=None, ink_map=None, pixel=PIXEL, newest=False, streams=1
+):
     """Yields the number of every unrolled winding, and pictures of it by name.
 
     "papyrus" is the brightness of the scan on the surface. The others are made by detectors: by
     name, functions from a stack of layers, the outermost first, to a picture from 0 to 1.
     newest: they are shown the team's newest reconstruction of the scan, and so is "papyrus"
+    streams: at how many blocks of a winding they look at the same time
 
     Without detectors there is a choice of
     ink_map: a published 3D map of the ink, a zarr with several resolutions. The strongest ink near the surface is "ink"
@@ -63,7 +66,7 @@ def pictures(scroll, folder, z_range=None, windings=None, detectors=None, ink_ma
 
     def drawn(group):
         if detectors:
-            return _together(group, chunks, size, scroll.axis, sense, detectors, moved)
+            return _together(group, chunks, size, scroll.axis, sense, detectors, moved, streams)
         return _plain(group, chunks, ink, sense)
 
     group, total = [], 0
@@ -95,7 +98,7 @@ def mapped(scroll, root, pixel):
             found = Chunks(array, scale)
 
 
-def _together(group, chunks, pixel, axis, sense, detectors, moved=None):
+def _together(group, chunks, pixel, axis, sense, detectors, moved=None, streams=1):
     """Pictures of windings that lie side by side in the scroll, so that each part of the scan is fetched once.
 
     group: for every winding its number, points, pixels from one point to the next, and height and width in pixels
@@ -127,10 +130,13 @@ def _together(group, chunks, pixel, axis, sense, detectors, moved=None):
         fine = finer(points, step, *(np.arange(s.start, s.stop) for s in at))
         return sample(moved(fine) if moved else fine, normals(fine, sense), chunks, offsets)
 
-    for (*_, number, at, _, _), stack in ahead(layers, blocks):
+    def look(found):
+        return {name: detector(found[1]) for name, detector in detectors.items()}
+
+    for ((*_, number, at, _, _), _), seen in ahead(look, ahead(layers, blocks), streams):
         rows, columns = (_fade(s, n) for s, n in zip(at, pages[number]["papyrus"].shape))
-        for name, detector in detectors.items():
-            pages[number][name][at] += (detector(stack) - blank[name]) * rows[:, None] * columns
+        for name, picture in seen.items():
+            pages[number][name][at] += (picture - blank[name]) * rows[:, None] * columns
     for number, drawn in pages.items():
         yield number, {name: upright(page.astype(np.float32), sense) for name, page in drawn.items()}
 

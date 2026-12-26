@@ -64,7 +64,7 @@ The windings need not be made anew. `sheetwalk read --newest` looks for the ink 
 pixels of the same size:
 
 ```sh
-pip install vc-delta3d  # the team's format for these volumes
+pip install "vc-delta3d>=0.3"  # the team's format for these volumes
 sheetwalk read PHerc0211 PHerc0211 --windings 18 19 --ink --control --newest
 ```
 
