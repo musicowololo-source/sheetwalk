@@ -231,7 +231,9 @@ def main():
                         print(
                             f"   {(left + args.shift) / 10:4.1f} to {(left + args.shift + args.across) / 10:4.1f} cm from "
                             f"the left edge: {share:.3f}, by chance {own:.3f}, every {distance:.2f} mm, along lines that "
-                            f"rise {100 * slope:3.0f} mm in 10 cm" + " *" * (share > own) + "*" * (share > max(chance))
+                            f"rise {100 * slope:3.0f} mm in 10 cm"
+                            + " *" * bool(share > own)
+                            + "*" * bool(share > max(chance))
                         )
                     continue
                 found = strips(ink, papyrus, rows, args.least)
