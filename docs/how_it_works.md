@@ -136,9 +136,10 @@ Neighbouring windings share most of what has to be fetched from the scan, so giv
 winding of PHerc. Paris 4 needs about 30 GB, four of them together 42 GB.
 
 `--detector reader-v4` takes [Reader V4](https://huggingface.co/domenicor046/reader-v4) instead, the same network trained
-from scratch, which draws strokes as wide as the pen and is as fast. `--detector reader-v5` takes the 3D part of [Reader
-V5](https://huggingface.co/domenicor046/reader-v5), which is four times as slow and made for scrolls no detector has been
-trained on. `--detector studio` takes [Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt) by Priyank
+from scratch, which draws strokes as wide as the pen and is as fast; `--detector rectina-m6` takes [Rectina
+m6](https://huggingface.co/evilaliv3/rectina) by evilaliv3, the same network again, trained on 87 segments of eight scrolls.
+`--detector reader-v5` takes the 3D part of [Reader V5](https://huggingface.co/domenicor046/reader-v5), which is four times
+as slow and made for scrolls no detector has been trained on. `--detector studio` takes [Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt) by Priyank
 Aranke, the network behind the First Letters of PHerc. 211. It sees 1.2 mm of the papyrus at a time, less than half a letter,
 and so cannot make one up; but it takes four minutes for a square centimetre, two with `--stride 96`. Any other weights of
 these networks, such as the team's `ink_9um` models, can be given as a file or an address. `--control` reads every winding a

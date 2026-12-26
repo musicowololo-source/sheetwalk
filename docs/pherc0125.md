@@ -1,17 +1,19 @@
 # PHerc. 0125: lines with shapes of Greek letters
 
 **On nine neighbouring windings of PHerc. 0125, a scroll of the 2027 Grand Prize, public ink detectors show columns of lines
-with shapes of Greek letters, at the clearest places a whole line of them side by side. Four detectors by three authors draw
-the same shapes, one of them although it sees only 1.2 mm of papyrus at a time, less than half a letter. The nine windings,
-read from edge to edge and joined, are a sheet of 1.0 m. At 57 of 100 places on it lines stand out beyond chance, one every
-4.9 to 5.7 mm, in the control at one. We are no papyrologists and give no reading. We know of no published reading of this
-scroll (26 December 2026). An AI (Claude, by Anthropic) made the pictures, the tests and this page.**
+with shapes of Greek letters, at the clearest places a whole line of them side by side. Five detectors by four authors draw
+the same shapes, one of them although it sees only 1.2 mm of papyrus at a time, less than half a letter, and one that was
+asked only when the places had been chosen. The nine windings, read from edge to edge and joined, are a sheet of 1.0 m. At 57
+of 100 places on it lines stand out beyond chance, one every 4.9 to 5.7 mm, in the control at one. We are no papyrologists
+and give no reading. We know of no published reading of this scroll (26 December 2026). An AI (Claude, by Anthropic) made
+the pictures, the tests and this page.**
 
-![Four lines of PHerc. 0125, on windings 41, 42, 48 and 47: large the ink, small the papyrus, one detector alone and the control](pherc0125_four.jpg)
+![Lines of PHerc. 0125 on windings 46, 41, 42, 48 and 47: large the ink, small the papyrus, one detector alone and the control](pherc0125_five.jpg)
 
-*Four lines on windings 41, 42, 48 and 47 (frames g, f, a and b below): large the ink, the plain mean of four detectors;
-small, a third as large, the papyrus, the ink by Studio alone, the detector that sees least at a time, and the control, for
-which Argus V3 was shown the layers of the papyrus in reverse order. Grey: no papyrus, or not read.*
+*The clearest lines, on windings 46, 41, 42, 48 and 47 (frames c, g, f, a and b below): large the ink, the plain mean of five
+detectors; small, a third as large, the papyrus, the ink by Studio alone, the detector that sees least at a time, and the
+control, the mean of the detectors when they are shown the layers of the papyrus in reverse order. Grey: no papyrus, or not
+read.*
 
 ![Windings 49 to 41 of PHerc. 0125 joined to one sheet of 1.0 m, the ink on the papyrus](pherc0125_sheet.jpg)
 
@@ -23,31 +25,40 @@ but the frames. [Every winding by itself, larger](pherc0125_windings.md).*
 
 ## Seven places, detector by detector
 
-The ink was read in the team's scan of 23 December by four detectors, each with its published weights: [Argus
+The ink was read in the team's scan of 23 December by five detectors, each with its published weights: [Argus
 V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte, [Reader V4](https://huggingface.co/domenicor046/reader-v4) and
-[Reader V5](https://huggingface.co/domenicor046/reader-v5) by Domenico Russo, and
+[Reader V5](https://huggingface.co/domenicor046/reader-v5) by Domenico Russo,
 [Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt/releases/tag/studio-softloss-20261023) by Priyank
 Aranke, the network behind the First Letters of PHerc. 211 and one of the two behind [those of PHerc.
-1545](https://github.com/GreenTomato5/First-Letters-PHerc1545). All four came out before this scan did, and none names PHerc.
-0125 among the scrolls that it learned from.
+1545](https://github.com/GreenTomato5/First-Letters-PHerc1545), and [Rectina m6](https://huggingface.co/evilaliv3/rectina) by
+evilaliv3. All five came out before this scan did, and none names PHerc. 0125 among the scrolls that it learned from.
 
-| | winding, cm from its left and its upper edge | what stands there | their inks correlate with each other | moved to 300 other places, at most | each with its own control |
-|---|---|---|---:|---:|---:|
-| a | 48, 8.2 to 11.2 and 1.0 to 3.0 | a line of some eight shapes | 0.61 to 0.78 | 0.27 | 0.14 |
-| b | 47, 1.4 to 5.7 and 1.4 to 4.7 | two such lines and parts of others | 0.65 to 0.80 | 0.25 | 0.01 to 0.06 |
-| c | 46, 2.4 to 6.2 and 0.9 to 4.1 | five lines at the head of a column | 0.76 to 0.83 | 0.24 | 0.14 to 0.36 |
-| d | 45, 10.0 to 12.4 and 11.9 to 15.0 | five lines | 0.66 to 0.82 | 0.27 | 0.11 to 0.28 |
-| e | 44, 1.6 to 6.0 and 3.7 to 8.8 | ten lines of a column, by three detectors | 0.72 to 0.79 | 0.20 | |
-| f | 42, 7.2 to 10.7 and 5.7 to 7.5 | a line of some nine shapes | 0.70 to 0.81 | 0.28 | 0.11 to 0.17 |
-| g | 41, 1.0 to 5.6 and 13.0 to 16.6 | the last lines of a column, the lowest of some twelve shapes | 0.69 to 0.80 | 0.19 | 0.01 |
+| | winding, cm from its left and its upper edge | what stands there | their inks correlate with each other | moved to 300 other places, at most | each with its own control | Rectina m6 with the mean of the others (moved) |
+|---|---|---|---:|---:|---:|---:|
+| a | 48, 8.2 to 11.2 and 1.0 to 3.0 | a line of some eight shapes | 0.61 to 0.80 | 0.27 | 0.10 to 0.25 | 0.87 (0.22) |
+| b | 47, 1.4 to 5.7 and 1.4 to 4.7 | two such lines and parts of others | 0.65 to 0.84 | 0.28 | 0.01 to 0.13 | 0.90 (0.25) |
+| c | 46, 2.4 to 6.2 and 0.9 to 4.1 | five lines at the head of a column, on four of them four to nine shapes | 0.76 to 0.85 | 0.29 | 0.14 to 0.36 | 0.90 (0.27) |
+| d | 45, 10.0 to 12.4 and 11.9 to 15.0 | five lines | 0.66 to 0.82 | 0.27 | 0.11 to 0.28 | 0.88 (0.25) |
+| e | 44, 1.6 to 6.0 and 3.7 to 8.8 | ten lines of a column, by four detectors | 0.72 to 0.84 | 0.31 | 0.14 to 0.19 | 0.90 (0.24) |
+| f | 42, 7.2 to 10.7 and 5.7 to 7.5 | a line of some nine shapes | 0.70 to 0.89 | 0.32 | 0.09 to 0.28 | 0.91 (0.30) |
+| g | 41, 1.0 to 5.6 and 13.0 to 16.6 | the last lines of a column, the lowest of some twelve shapes | 0.69 to 0.86 | 0.20 | 0.01 to 0.11 | 0.90 (0.20) |
 
-The controls of a and g are by Argus V3 alone so far, those of b and f by Argus V3 and Studio.
+Rectina m6 we asked last, on 26 December, when these places already stood on this page, so it had no say in the choice. Its
+ink follows the mean of the others with 0.87 to 0.91, moved to 300 other places with 0.30 at most. The controls of g by
+Reader V5 and Studio are missing so far. The inks of the seven places as numbers, one by one and with their controls:
+[pherc0125_inks.npz](pherc0125_inks.npz), for numpy: `e_rectina-m6` is the ink of frame e by Rectina m6 and `e_rectina-m6_c`
+its control, from 0 to 63, in pixels of 0.0374 mm; `places` says where the frames lie on the windings of the release.
 
-![Frame g: the lower end of a column on winding 41, the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_w41.jpg)
+![Frame e: ten lines of a column on winding 44, the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_lines.jpg)
 
-*Frame g, the lower end of a column on winding 41; the middle lies at z 6,343, y 3,610, x 4,637 of the scan 20250821151825.
-The large picture is the plain mean of the four detectors, below it each of them alone and the controls that we have so far.
-The ink and the control of a detector have the same greys.*
+*Frame e, ten lines one below the other on winding 44; the middle lies at z 15,016, y 3,394, x 4,436 of the scan
+20250821151825. The large picture is the plain mean of the four detectors that have read this frame (all but Studio), below
+it each of them alone and the controls that we have so far. The ink and the control of a detector have the same greys.*
+
+![Frame g: the lower end of a column on winding 41, the mean of five ink detectors, the papyrus, each detector alone, and the controls](pherc0125_w41.jpg)
+
+*Frame g, the lower end of a column on winding 41; the middle lies at z 6,343, y 3,610, x 4,637. In the same way, the mean
+here of all five detectors.*
 
 ![The whole column on winding 41 from the upper edge 17 cm down: the papyrus, the ink and the control](pherc0125_column.jpg)
 
@@ -55,23 +66,23 @@ The ink and the control of a detector have the same greys.*
 there lines at one distance, which rise a little to the right, would meet its left edge. [This piece as a surface for
 VC3D](pherc0125_column.tar.xz), upright as here, 1.5 MB.*
 
-![Frame b: two lines on winding 47, the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_w47.jpg)
+![Frame b: two lines on winding 47, the mean of five ink detectors, the papyrus, each detector alone, and the controls](pherc0125_w47.jpg)
 
 *Frame b, winding 47; the middle lies at z 18,028, y 3,099, x 5,033. In the same way: [frame a](pherc0125_w48.jpg), winding
-48, middle at z 19,112, y 4,717, x 4,169; [frame f](pherc0125_w42.jpg), winding 42, middle at z 14,595, y 5,028, x 3,730; and
-[frame e](pherc0125_lines.jpg), ten lines on winding 44 by three detectors, middle at z 15,016, y 3,394, x 4,436.*
+48, middle at z 19,112, y 4,717, x 4,169, and [frame f](pherc0125_w42.jpg), winding 42, middle at z 14,595, y 5,028, x
+3,730.*
 
 ![The same place by Studio alone, beside the mean of the three other detectors, and both controls](pherc0125_studio.jpg)
 
 *Frame b by Studio alone, beside the mean of the three others. Studio sees 1.2 mm at a time, the square below the pictures:
 less than half a letter. Which layer it wants first we found out on labelled pieces of PHerc. 0139, not here.*
 
-![Frame c: five lines at the head of a column on winding 46, the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_letters.jpg)
+![Frame c: five lines at the head of a column on winding 46, the mean of five ink detectors, the papyrus, each detector alone, and the controls](pherc0125_letters.jpg)
 
 *Frame c, five lines at the head of a column on winding 46; the middle lies at z 18,649, y 3,054, x 4,300. Studio alone draws
 [these lines](pherc0125_studio46.jpg) too.*
 
-![Frame d: five lines at the right edge of winding 45, the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_right.jpg)
+![Frame d: five lines at the right edge of winding 45, the mean of five ink detectors, the papyrus, each detector alone, and the controls](pherc0125_right.jpg)
 
 *Frame d, five lines at the right edge of winding 45; the middle lies at z 7,747, y 4,691, x 5,725. The lines begin one below
 the other, with little ink to the left of them.*
@@ -108,9 +119,9 @@ We have not run InkTab ourselves. That the seven surfaces hold the papyrus of ou
 - **What the control is.** A detector gets 16 to 21 thin layers of papyrus, always the outermost one first. For the control
   it gets them in reverse order: cracks and fibres stay, ink should go. On a piece of PHerc. 0841 where the ink is known,
   Argus V3 then does no better than a coin, [writes its author](https://huggingface.co/ruiconte/argus-v3).
-- **Those that see little at a time cannot make up a letter.** Argus V3 and the two Readers see 3.6 to 4.8 mm at a time, more
-  than a letter, and might complete one. Studio sees 1.2 mm, less than half of one, and draws the same shapes.
-- **Seven networks by five authors show the ink in the same places.** On frame c, each with its published weights:
+- **Those that see little at a time cannot make up a letter.** Argus V3, the two Readers and Rectina m6 see 3.6 to 4.8 mm
+  at a time, more than a letter, and might complete one. Studio sees 1.2 mm, less than half of one, and draws the same shapes.
+- **Eight networks by six authors show the ink in the same places.** On frame c, each with its published weights:
 
   | | by | sees at a time | its ink correlates with that of Argus V3 | the same, moved to 300 other places, at most | its ink with its own control |
   |---|---|---:|---:|---:|---:|
@@ -118,6 +129,7 @@ We have not run InkTab ourselves. That the seven surfaces hold the papyrus of ou
   | [Reader V4](https://huggingface.co/domenicor046/reader-v4) | Domenico Russo | 4.8 mm | **0.82** | 0.22 | 0.23 |
   | [Reader V5](https://huggingface.co/domenicor046/reader-v5) | Domenico Russo | 3.6 mm | **0.83** | 0.24 | 0.36 |
   | [Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt), soft loss | Priyank Aranke | 1.2 mm | **0.76** | 0.23 | 0.14 |
+  | [Rectina m6](https://huggingface.co/evilaliv3/rectina) | evilaliv3 | 4.8 mm | **0.84** | 0.22 | 0.24 |
   | [ink_9um](https://huggingface.co/scrollprize/ink_9um), two networks | the team | 1.2 mm | **0.43** and **0.46** | 0.14 | 0.21 and 0.18 |
   | [V8](https://huggingface.co/YoussefMoNader/ink-8um-v8in), 1.8 cm of two lines | Youssef Nader | 0.6 mm | **0.53** | 0.24 | |
 
@@ -201,7 +213,7 @@ sheetwalk read PHerc0125 PHerc0125 --windings 48 48 --ink --control --newest --z
 sheetwalk read PHerc0125 PHerc0125 --windings 41 41 --ink --control --newest --z 4500 8300  # frame g
 sheetwalk read PHerc0125 PHerc0125 --windings 46 46 --ink --control --newest --z 16900 20900  # frame c
 sheetwalk read PHerc0125 PHerc0125 --windings 42 42 --ink --control --newest --z 13600 15600  # frame f
-# the same with --detector reader-v4 or reader-v5 (its 3D part alone) writes over the first; Studio takes an hour a line:
+# the same with --detector rectina-m6, reader-v4 or reader-v5 (its 3D part alone) writes over the first; Studio takes an hour a line:
 sheetwalk read PHerc0125 PHerc0125 --windings 47 47 --ink --newest --z 16700 17600 --detector studio  # the lower line
 # the sheet: about a day on four processor cores; we took larger steps from tile to tile, which is three times as fast
 sheetwalk read PHerc0125 PHerc0125 --windings 41 49 --ink --control --newest --join --patch 640

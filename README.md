@@ -14,8 +14,8 @@ the upper left.*
 | | |
 |---|---|
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
-| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, open detectors show lines on nine neighbouring windings, a sheet of 1.0 m, and at the clearest places whole lines of [shapes of Greek letters](#letters-on-pherc-0125), four detectors alike |
-| **Used by others** | [scrollread](https://github.com/phantom755/scrollread) by phantom755 has looked for ink on all 2,092 windings of our first release. Where people have marked the ink, it finds it on our windings nearly as well as on the surfaces that they traced by hand ([more](#how-right-is-it)) |
+| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, open detectors show lines on nine neighbouring windings, a sheet of 1.0 m, and at the clearest places whole lines of [shapes of Greek letters](#letters-on-pherc-0125), five detectors alike |
+| **Used by others** | [scrollread](https://github.com/phantom755/scrollread) by phantom755 has looked for ink on all 2,092 windings of our first release. Where people have marked the ink, it finds it on our windings nearly as well as on the surfaces that they traced by hand. [winding-join](https://github.com/phantom755/winding-join), by the same author too, makes one surface of two neighbouring windings of ours where a passage crosses from one to the other ([more](#how-right-is-it)) |
 | **How right** | by 10,153 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 16 scrolls: where the confidence is 80 % or more, 98.2 % of the points have the winding of the rest of their patch (by chance 73 %). That is nearly a quarter of the papyrus, and the files say which |
 | **Beside the team's spiral fit** | measured by another author: [spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) follows 92 m of fibres that people traced on three scrolls. A fibre runs in one sheet; of their length 45 % stays within a quarter of a winding with sheetwalk, 35 % with a fit by the team's recipe, which is behind on each of the nine parts. Between published segments of PHerc. 0139 that lie 35 windings apart our count is right on 91 % of the lines, that of the fit on none ([more](#how-right-is-it)) |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
@@ -39,15 +39,17 @@ gaps, and nobody has checked by hand whether each of them stays on one sheet; th
 
 ## Letters on PHerc. 0125
 
-![Four lines of PHerc. 0125 with shapes of Greek letters: large the ink, small the papyrus, one detector alone and the control](docs/pherc0125_four.jpg)
+![Lines of PHerc. 0125 with shapes of Greek letters: large the ink, small the papyrus, one detector alone and the control](docs/pherc0125_five.jpg)
 
-*Four lines of PHerc. 0125, on windings 41, 42, 48 and 47. Large the ink in the team's scan of 23 December, the mean of four
+*Lines of PHerc. 0125, on windings 46, 41, 42, 48 and 47. Large the ink in the team's scan of 23 December, the mean of five
 public detectors, [Argus V3](https://huggingface.co/ruiconte/argus-v3), [Reader
-V4](https://huggingface.co/domenicor046/reader-v4), [Reader V5](https://huggingface.co/domenicor046/reader-v5) and
-[Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt); small, a third as large, the papyrus, the ink by
-Studio alone, and the control, for which Argus V3 was shown the layers in reverse order. Studio, the network behind the First
-Letters of PHerc. 211, sees 1.2 mm of the papyrus at a time, less than half a letter, and so cannot make one up. All four came
-out before this scan did, and none names this scroll among those that it learned from.*
+V4](https://huggingface.co/domenicor046/reader-v4), [Reader V5](https://huggingface.co/domenicor046/reader-v5),
+[Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt) and [Rectina
+m6](https://huggingface.co/evilaliv3/rectina); small, a third as large, the papyrus, the ink by Studio alone, and the control,
+for which the detectors were shown the layers in reverse order. Studio, the network behind the First Letters of PHerc. 211,
+sees 1.2 mm of the papyrus at a time, less than half a letter, and so cannot make one up. Rectina m6 we asked only when the
+places had been chosen; its ink correlates with the mean of the others with 0.87 to 0.91. All five came out before this scan
+did, and none names this scroll among those that it learned from.*
 
 ![Windings 49 to 41 of PHerc. 0125 joined to one sheet of 1.0 m, the ink on the papyrus](docs/pherc0125_sheet.jpg)
 
@@ -162,8 +164,9 @@ the rows, or bands of the scrolls, are drawn again.
 **Used and measured by others.** [scrollread](https://github.com/phantom755/scrollread) by phantom755 has read all windings
 of our first release for ink, 19 scrolls in 10.7 hours on one rented graphics card. "Without them there would be nothing to
 read here", it says of them. On our windings of PHerc. 139 it shows again the title that the Vesuvius Challenge has published,
-"Philodemus, On Gods, book 8"; its networks had learned from other parts of this scroll. On 19 segments of four scrolls people have marked the ink. There it compares its reading on our
-windings with the same on the surfaces that people had traced, by the average precision (1 would be perfect):
+"Philodemus, On Gods, book 8"; its networks had learned from other parts of this scroll. On 19 segments of four scrolls
+people have marked the ink. There it compares its reading on our windings with the same on the surfaces that people had
+traced, by the average precision (1 would be perfect):
 
 | | PHerc. Paris 4 | PHerc. 139 | PHerc. 814 | PHerc. 1447 |
 |---|---:|---:|---:|---:|
@@ -172,6 +175,10 @@ windings with the same on the surfaces that people had traced, by the average pr
 
 Its detectors had learned from the marks on the first three, so there it shows how well known ink is found again. At 1 to 3 %
 of the marked papyrus we have no winding; these places are left out, counted as missed they cost 0.006 to 0.023.
+
+[winding-join](https://github.com/phantom755/winding-join) by phantom755 (26 December) takes two neighbouring windings of
+version 1.1 and makes one small surface where a passage runs from one on to the other. It has asked for 837 such pieces on
+three of our scrolls, and 734 passed its checks.
 
 Four more projects have measured our windings with programs of their own.
 [spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) by TAUIL-Abd-Elilah (version 1.2, 26 December)
@@ -391,8 +398,9 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
   program reads, the 3D ink map that it shows, and the design of the ink network.
 - The ink is read with [Argus V3](https://huggingface.co/ruiconte/argus-v3) by ruiconte, which goes on from
   [Reader V3](https://github.com/DomRusso2/reader-v3) by Domenico Russo, or with [Reader
-  V4](https://github.com/DomRusso2/reader-v4) or [Reader V5](https://github.com/DomRusso2/reader-v5) by the same author, or
-  with [Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt) by Priyank Aranke.
+  V4](https://github.com/DomRusso2/reader-v4) or [Reader V5](https://github.com/DomRusso2/reader-v5) by the same author,
+  with [Rectina m6](https://huggingface.co/evilaliv3/rectina) by evilaliv3, or with
+  [Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt) by Priyank Aranke.
 - [HerculeX](https://github.com/adambetka2/HerculeX) by Adam Betka lays out whole scrolls on a laptop too, and
   did so before us: slab by slab, also with exact minimum cuts and several counts. [21
   scrolls](https://huggingface.co/datasets/broekzak/herculex_sheets) are published, as one strip each: 14 in
@@ -415,7 +423,9 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
 - [layercount](https://github.com/arandomhooman/layercount) by arandomhooman numbers all sheets around one click and lays the
   clicked one flat, a few square centimetres at a time, on a processor alone, and writes pairs of windings for the spiral fit.
 - [scrollread](https://github.com/phantom755/scrollread) by phantom755 looks for ink on every winding of a whole scroll on a
-  graphics card, in 6 to 68 minutes; it takes the windings from here.
+  graphics card, in 6 to 68 minutes; it takes the windings from here. So does
+  [winding-join](https://github.com/phantom755/winding-join) by the same author, which joins two of them where a passage
+  crosses.
 - [InkTab](https://github.com/pifulicaa/inktab) by pifulicaa looks for ink in a browser, without any installation. It reads
   tifxyz surfaces such as ours, [for example these](docs/pherc0125.md#see-it-in-your-browser).
 - [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts gives whole surface tracks an
