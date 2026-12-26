@@ -25,8 +25,9 @@ rows of every winding were cut and put together anew, each winding's in its own 
 
 --across WIDE asks more: do straight lines run across a piece that is WIDE mm wide? Its ink is averaged along them, for
 every slope from 16 mm down to 16 mm up in 10 cm, and asked at which slope and distance it repeats best. Every piece of
-the winding is tried, a quarter of its width further each time. By chance: the most that any of them gives after all
-rows were cut and put together anew, everywhere in the same way.
+the winding is tried, a quarter of its width further each time. By chance: the same after all rows were cut and put
+together anew, everywhere in the same way. A star marks the pieces that give more than they ever do then, in 1,000 trials,
+two stars those that give more than any piece does.
 """
 
 import argparse
@@ -111,8 +112,13 @@ def waves_of(count):
 
 def repeats(lines, waves):
     """For every strip and distance the share of its rows' ups and downs that repeats at this distance."""
-    lines = lines[:, ::FEW]
-    return np.abs(lines @ waves.T) ** 2 / np.maximum((lines**2).sum(1) * (lines != 0).sum(1) / 2, 1e-9)[:, None]
+    return thinned(lines[:, ::FEW], waves)
+
+
+def thinned(lines, waves):
+    """The same from every FEWth row alone."""
+    power = (lines @ waves.real.T) ** 2 + (lines @ waves.imag.T) ** 2
+    return power / np.maximum((lines**2).sum(1) * (lines != 0).sum(1) / 2, 1e-9)[:, None]
 
 
 def longest(numbers, share):
@@ -126,15 +132,17 @@ def longest(numbers, share):
     return best[0], -best[1]
 
 
+def another(count, random):
+    """So many rows, cut into pieces and put together in another order."""
+    cuts = np.cumsum(random.uniform(*BLOCKS, int(count * MM / BLOCKS[0]) + 1) / MM).astype(int)
+    blocks = np.split(np.arange(count), cuts[cuts < count])
+    return np.concatenate([blocks[b] for b in random.permutation(len(blocks))])
+
+
 def shuffled(lines, random, together):
-    out = np.empty_like(lines)
-    for k in range(len(lines)):
-        if not (together and k):
-            cuts = np.cumsum(random.uniform(*BLOCKS, int(lines.shape[1] * MM / BLOCKS[0]) + 1) / MM).astype(int)
-            blocks = np.split(np.arange(lines.shape[1]), cuts[cuts < lines.shape[1]])
-            order = np.concatenate([blocks[b] for b in random.permutation(len(blocks))])
-        out[k] = lines[k, order]
-    return out
+    if together:
+        return lines[:, another(lines.shape[1], random)]
+    return np.stack([line[another(len(line), random)] for line in lines])
 
 
 def judge(found, shift=0):
@@ -175,14 +183,19 @@ def pool(every):
 
 
 def across(found):
-    """For every piece its left edge, the share that repeats, at which distance and slope; and the most by chance."""
+    """For every piece its left edge, the share that repeats, at which distance and slope, and the most of it by chance;
+    and for every trial the most that any piece gave."""
+    if not found:
+        return [], np.zeros(TRIALS)
     lines = np.concatenate(list(found.values()))
     window, waves = waves_of(lines.shape[1])
     waves, random = waves[::3], np.random.default_rng(0)
     share = repeats(lines * window, waves).reshape(len(found), len(SLOPES), -1)
-    chance = [repeats(shuffled(lines, random, True) * window, waves).max() for _ in range(TRIALS)]
+    orders = (another(lines.shape[1], random)[::FEW] for _ in range(TRIALS))
+    chance = [thinned(lines[:, order] * window[::FEW], waves).reshape(len(found), -1).max(1) for order in orders]
     best = [np.unravel_index(piece.argmax(), piece.shape) for piece in share]
-    return [(left, s.max(), DISTANCES[::3][d], SLOPES[k]) for left, s, (k, d) in zip(found, share, best)], chance
+    each = zip(found, share, best, np.max(chance, 0))
+    return [(left, s.max(), DISTANCES[::3][d], SLOPES[k], own) for left, s, (k, d), own in each], np.max(chance, 1)
 
 
 def main():
@@ -214,11 +227,11 @@ def main():
                         f"   by chance, at the best of all places, {np.quantile(chance, 0.99):.3f} of the ups and downs "
                         f"repeat at most in 99 of 100 trials, {max(chance):.3f} in all"
                     )
-                    for left, share, distance, slope in found:
+                    for left, share, distance, slope, own in found:
                         print(
                             f"   {(left + args.shift) / 10:4.1f} to {(left + args.shift + args.across) / 10:4.1f} cm from "
-                            f"the left edge: {share:.3f}, every {distance:.2f} mm, along lines that rise "
-                            f"{100 * slope:3.0f} mm in 10 cm" + (" *" if share > max(chance) else "")
+                            f"the left edge: {share:.3f}, by chance {own:.3f}, every {distance:.2f} mm, along lines that "
+                            f"rise {100 * slope:3.0f} mm in 10 cm" + " *" * (share > own) + "*" * (share > max(chance))
                         )
                     continue
                 found = strips(ink, papyrus, rows, args.least)

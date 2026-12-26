@@ -14,7 +14,7 @@ the upper left.*
 | | |
 |---|---|
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
-| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, open detectors show lines along eight neighbouring windings, and in some of them, four detectors alike, [shapes of Greek letters](#letters-on-pherc-0125) |
+| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, open detectors show lines on nine neighbouring windings, a sheet of 1.0 m, and at the clearest places whole lines of [shapes of Greek letters](#letters-on-pherc-0125), four detectors alike |
 | **Used by others** | [scrollread](https://github.com/phantom755/scrollread) by phantom755 has looked for ink on all 2,092 windings of our first release. Where people have marked the ink, it finds it on our windings nearly as well as on the surfaces that they traced by hand ([more](#how-right-is-it)) |
 | **How right** | by 10,153 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 16 scrolls: where the confidence is 80 % or more, 98.2 % of the points have the winding of the rest of their patch (by chance 73 %). That is nearly a quarter of the papyrus, and the files say which |
 | **Beside the team's spiral fit** | measured by another author: [spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) follows 92 m of fibres that people traced on three scrolls. A fibre runs in one sheet; of their length 45 % stays within a quarter of a winding with sheetwalk, 35 % with a fit by the team's recipe, which is behind on each of the nine parts. Between published segments of PHerc. 0139 that lie 35 windings apart our count is right on 91 % of the lines, that of the fit on none ([more](#how-right-is-it)) |
@@ -39,22 +39,28 @@ gaps, and nobody has checked by hand whether each of them stays on one sheet; th
 
 ## Letters on PHerc. 0125
 
-![Windings 46, 45 and 44 of PHerc. 0125 joined to one sheet of 36 cm, the ink on the papyrus, and below three places of it enlarged, with shapes of Greek letters](docs/pherc0125_sheet.jpg)
+![Four lines of PHerc. 0125 with shapes of Greek letters: large the ink, small the papyrus, one detector alone and the control](docs/pherc0125_four.jpg)
 
-*Above: windings 46, 45 and 44 of PHerc. 0125, laid flat and joined to one sheet of 36 cm, with the ink that [Argus
-V3](https://huggingface.co/ruiconte/argus-v3) finds in the team's scan of 23 December. Below: the three frames 3.4 times as
-large, the mean of Argus V3, [Reader V4](https://huggingface.co/domenicor046/reader-v4), [Reader
-V5](https://huggingface.co/domenicor046/reader-v5) and, in a and b,
-[Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt), the network behind the First Letters of PHerc.
-211. Studio sees 1.2 mm of the papyrus at a time, less than half a letter, and so cannot make one up; [alone it draws the same
-shapes](docs/pherc0125_studio.jpg). All four came out before this scan did, and none names this scroll among those that it
-learned from.*
+*Four lines of PHerc. 0125, on windings 41, 42, 48 and 47. Large the ink in the team's scan of 23 December, the mean of four
+public detectors, [Argus V3](https://huggingface.co/ruiconte/argus-v3), [Reader
+V4](https://huggingface.co/domenicor046/reader-v4), [Reader V5](https://huggingface.co/domenicor046/reader-v5) and
+[Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt); small, a third as large, the papyrus, the ink by
+Studio alone, and the control, for which Argus V3 was shown the layers in reverse order. Studio, the network behind the First
+Letters of PHerc. 211, sees 1.2 mm of the papyrus at a time, less than half a letter, and so cannot make one up. All four came
+out before this scan did, and none names this scroll among those that it learned from.*
 
-PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (26 December 2026). On these three
-windings the ink stands in columns of lines, one every 5.2 to 5.3 mm, that run on from winding to winding and end 3 cm above
-the lower edge; at 13 of 33 places along the sheet they are clearer than chance makes them at any, and with the layers in
-reverse order at none. Along the upper edge of windings 42 to 49 Argus V3 and Reader V4 show lines too. We are no papyrologists
-and give no reading. [The other pictures, the controls, and what all this does not show](docs/pherc0125.md).
+![Windings 49 to 41 of PHerc. 0125 joined to one sheet of 1.0 m, the ink on the papyrus](docs/pherc0125_sheet.jpg)
+
+*Windings 49 to 41 laid flat and joined to one sheet of 1.0 m, with the ink that Argus V3 finds. The frames show where the
+lines above and other clear places lie. The wide dark patches show in the control too and are hardly ink. [Every winding by
+itself, larger](docs/pherc0125_windings.md).*
+
+PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (26 December 2026). On these nine
+windings the ink stands in columns of lines, one every 4.9 to 5.7 mm, that run on from winding to winding and end 3 cm
+above the lower edge. At 57 of 100 places along the sheet they are clearer than chance makes them there in any
+of 1,000 trials, in the control at one. A rule that looks for single clear lines finds 85 of its 108 best places
+clearer than the best one in the controls. We are no papyrologists and give no reading. [All pictures, the controls, and what this does not
+show](docs/pherc0125.md).
 
 ## Get the windings
 
@@ -155,7 +161,8 @@ the rows, or bands of the scrolls, are drawn again.
 
 **Used and measured by others.** [scrollread](https://github.com/phantom755/scrollread) by phantom755 has read all windings
 of our first release for ink, 19 scrolls in 10.7 hours on one rented graphics card. "Without them there would be nothing to
-read here", it says of them. On 19 segments of four scrolls people have marked the ink. There it compares its reading on our
+read here", it says of them. On our windings of PHerc. 139 it shows again the title that the Vesuvius Challenge has published,
+"Philodemus, On Gods, book 8"; its networks had learned from other parts of this scroll. On 19 segments of four scrolls people have marked the ink. There it compares its reading on our
 windings with the same on the surfaces that people had traced, by the average precision (1 would be perfect):
 
 | | PHerc. Paris 4 | PHerc. 139 | PHerc. 814 | PHerc. 1447 |

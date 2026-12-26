@@ -565,6 +565,8 @@ winding left out, and the share of its gain that comes from easy places.
 | [agree.py](../bench/agree.py) | how right two programs are where they say the same |
 | [counts.py](../bench/counts.py) | how many windings two programs and the rays of a model count between the same places |
 | [ink_rows.py](../bench/ink_rows.py) | whether the ink on a winding stands in lines, without knowing any letter |
+| [ink_halves.py](../bench/ink_halves.py) | whether the lines in one half of a winding foretell those of the other half, and where they end |
+| [ink_lines.py](../bench/ink_lines.py) | where the clearest single lines of ink stand, found by a rule, beside those of the control |
 | [agreed_rows.py](../bench/agreed_rows.py) | rows for the spiral fit on which two programs agree |
 | [heights.py](../bench/heights.py), [segments.py](../bench/segments.py) | whether the numbers stay the same along the scroll, and along published segments |
 | [corrected.py](../bench/corrected.py) | the published windings of PHerc. 0139, before and after a correction, and [where others slip](slips_PHerc0139.csv) |
