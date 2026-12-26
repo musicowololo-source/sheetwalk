@@ -1,7 +1,7 @@
 # How right is it?
 
-All tests of [sheetwalk](../README.md) in full. The [README](../README.md#how-right-is-it) has the short
-version.
+All our tests of [sheetwalk](../README.md) in full. The [README](../README.md#how-right-is-it) has the short
+version, and what five other projects have measured on our windings with programs of their own.
 
 - [What the numbers mean](#what-the-numbers-mean)
 - PHerc. Paris 4, by what people marked there: [the number](#is-the-number-right), [the
