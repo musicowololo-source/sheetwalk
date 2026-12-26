@@ -45,7 +45,7 @@ PIXEL = 9.4  # um, what they were trained on
 WIDTHS = (32, 64, 128, 256, 320, 320)
 BLANK, FULL = 0.25, 0.75  # its answers for bare papyrus and for ink: the labels were smoothed
 FILLED = 0.3  # share of a patch that must be papyrus
-ORDER = torch.channels_last  # of the numbers of a flat image in memory: faster on a processor
+ORDER = torch.channels_last  # of the numbers of a flat image in memory: faster
 STREAMS = 4  # most blocks that are read at the same time, for the sake of memory
 
 
@@ -53,11 +53,21 @@ def _act(x):
     return F.leaky_relu(x, 0.01)
 
 
+class Norm(nn.GroupNorm):
+    """On a graphics card the numbers stay short: to make them long for this step and short again doubles the time."""
+
+    def forward(self, x):
+        if x.device.type != "cuda":
+            return super().forward(x)
+        with torch.autocast("cuda", enabled=False):
+            return F.group_norm(x, self.num_groups, self.weight.to(x.dtype), self.bias.to(x.dtype), self.eps)
+
+
 class Conv(nn.Module):
     def __init__(self, a, b, kernel=3, stride=1, bias=True):
         super().__init__()
         self.conv = nn.Conv2d(a, b, kernel, stride, kernel // 2, bias=bias)
-        self.norm = nn.GroupNorm(b, b)  # every channel by itself
+        self.norm = Norm(b, b)  # every channel by itself
 
     def forward(self, x):
         return self.norm(self.conv(x))
@@ -84,8 +94,8 @@ class Network(nn.Module):
     def __init__(self, blocks, stem=16):
         super().__init__()
         self.features = nn.ModuleList(
-            [nn.Conv3d(1, stem, 3, padding=1, bias=False), nn.GroupNorm(stem, stem), nn.Identity()]
-            + [nn.Conv3d(stem, stem, 3, padding=1, bias=False), nn.GroupNorm(stem, stem)]
+            [nn.Conv3d(1, stem, 3, padding=1, bias=False), Norm(stem, stem), nn.Identity()]
+            + [nn.Conv3d(stem, stem, 3, padding=1, bias=False), Norm(stem, stem)]
         )
         self.attention = nn.Conv3d(stem, 1, 1)
         self.stem = Conv(2 * stem, WIDTHS[0])
@@ -101,7 +111,7 @@ class Network(nn.Module):
         for part in self.modules():
             if isinstance(part, (nn.Conv2d, nn.ConvTranspose2d)):
                 part.to(memory_format=ORDER)
-            elif isinstance(part, nn.Conv3d):
+            elif isinstance(part, nn.Conv3d) and device().type == "cpu":
                 part.to(memory_format=torch.channels_last_3d)
 
     def forward(self, x):
@@ -154,13 +164,13 @@ def fetch(source):
 
 
 def load(source="argus-v3"):
-    """The network with its published weights."""
+    """The network with its published weights, on the graphics card if there is one."""
     file = fetch(source)
     if file.suffix == ".safetensors":
-        return studio.Studio(studio.tensors(file), short())
+        return studio.Studio(studio.tensors(file), short()).to(device())
     stored = torch.load(file, map_location="cpu", weights_only=True)
     if "state_dict" in stored:
-        return volumetric.Reader(stored["state_dict"], short())
+        return volumetric.Reader(stored["state_dict"], short()).to(device())
     found = {}
     for name, value in stored["model"].items():
         if "all_modules" in name or "seg_layers" in name:
@@ -171,7 +181,13 @@ def load(source="argus-v3"):
     blocks = [1 + max(int(k.split(".")[2]) for k in found if k.startswith(f"down.{i}.")) for i in range(len(WIDTHS))]
     network = Network(blocks)
     network.load_state_dict(found)
-    return network.eval()
+    return network.eval().to(device())
+
+
+@cache
+def device():
+    """Where the networks run: on a graphics card if PyTorch finds one it can use, else on the processor."""
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 def streams():
@@ -187,11 +203,13 @@ def streams():
 
 @cache
 def short():
-    """Whether this processor is quicker with numbers of half the length (bfloat16).
+    """Whether this processor is quicker with numbers of half the length (bfloat16), or the graphics card knows them.
 
     Then a network runs twice as fast with them. An older processor has to imitate them, and takes
     up to ninety times as long as with ordinary numbers.
     """
+    if device().type == "cuda":
+        return torch.cuda.is_bf16_supported()
     quickest = []
     for kind in (torch.float32, torch.bfloat16):
         x, weight, times = torch.ones(1, 64, 64, 64, dtype=kind), torch.ones(64, 64, 3, 3, dtype=kind), []
@@ -238,8 +256,11 @@ def read(network, layers, stride=None):
 
     Patches overlap, by half if no stride is given; their middle counts most.
     """
+    place = device()
     patch, rim = network.patch, getattr(network, "rim", 0)  # rim: pixels around a patch that get no answer
     batch = 4 if patch <= 256 else 1  # patches that are read at once: together they are a little faster
+    if place.type == "cuda" and isinstance(network, Network):
+        batch *= 4  # the two others see the layers as a volume, which takes much more memory
     inner = patch - 2 * rim
     grey = getattr(network, "grey", None) or (lambda block: contrast(block, network.holes))
     stride = stride or patch // 2
@@ -257,11 +278,11 @@ def read(network, layers, stride=None):
     corners = [c for c in corners if (cut(*c)[len(layers) // 2] > 0).sum() > enough]
     window = np.maximum(np.outer(np.hanning(inner), np.hanning(inner)), 0.02).astype(np.float32)
     total, weight = np.zeros((2,) + tuple(n + inner for n in ends), np.float32)
-    with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16, enabled=short()):
+    with torch.inference_mode(), torch.autocast(place.type, dtype=torch.bfloat16, enabled=short()):
         for k in range(0, len(corners), batch):
             blocks = [grey(cut(*c))[: network.layers] for c in corners[k : k + batch]]
             blocks = np.stack(blocks)[:, None]
-            answer = torch.sigmoid(network(torch.from_numpy(blocks)).float()).numpy()
+            answer = torch.sigmoid(network(torch.from_numpy(blocks).to(place)).float()).cpu().numpy()
             for (y, x), part in zip(corners[k : k + batch], answer):
                 total[y : y + inner, x : x + inner] += part * window
                 weight[y : y + inner, x : x + inner] += window

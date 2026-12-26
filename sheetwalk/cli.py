@@ -107,12 +107,12 @@ def read(args):
     if looking:
         from . import ink  # needs PyTorch, nothing else does
 
-        network, streams = ink.load(args.detector), ink.streams()
-        if args.patch:
+        networks, streams = [ink.load(name) for name in args.detector], ink.streams()
+        for network in networks if args.patch else ():
             if not isinstance(network, ink.Network) or args.patch % 32:
                 sys.exit("--patch takes a multiple of 32; reader-v5 and studio read only patches of their own size")
             network.patch = args.patch
-        detectors["ink"] = lambda layers: 1 - ink.read(network, layers, args.stride)
+        detectors["ink"] = lambda layers: 1 - sum(ink.read(n, layers, args.stride) for n in networks) / len(networks)
         if args.control:
             detectors["control"] = lambda layers: detectors["ink"](layers[::-1])
     kept, by = {}, reading.smaller(scroll, out, args.z, args.windings, pixel) if args.join else 1
@@ -232,8 +232,10 @@ def main(argv=None):
     )
     read_.add_argument(
         "--detector",
-        default="argus-v3",
-        help="argus-v3 (default), reader-v4, rectina-m6, reader-v5, studio, or the file or address of other weights for them",
+        nargs="+",
+        default=["argus-v3"],
+        help="argus-v3 (default), reader-v4, rectina-m6, reader-v5, studio, or the file or address of other weights for them; "
+        "of several the mean of what they see is drawn",
     )
     read_.add_argument(
         "--patch",

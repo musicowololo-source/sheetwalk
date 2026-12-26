@@ -25,6 +25,10 @@ class Reader:
         # short: the weights of the convolutions in half the length, as they are multiplied
         self.weights = {k: v.bfloat16() if short and v.ndim > 3 else v for k, v in kept.items()}
 
+    def to(self, device):
+        self.weights = {k: v.to(device) for k, v in self.weights.items()}
+        return self
+
     def conv(self, name, x, stride=1, pad=None):
         weight = self.weights[f"{name}.weight"]
         size = weight.shape[2:]
@@ -61,7 +65,7 @@ class Reader:
     def flat(self, name, x):
         """From layers to one picture: four heads choose the layer at every pixel, and tell where it was."""
         count, channels, depth, height, width = x.shape
-        z = torch.linspace(-1, 1, depth)[None, None, :, None, None]
+        z = torch.linspace(-1, 1, depth, device=x.device)[None, None, :, None, None]
         at = z.expand(count, 1, depth, height, width).to(x.dtype)
         share = self.conv(f"{name}.attn_conv.3", self.blend(f"{name}.attn_conv", torch.cat([x, at, at * at], 1)))
         share = torch.softmax(share.float(), 2)

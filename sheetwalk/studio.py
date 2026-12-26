@@ -45,6 +45,10 @@ class Studio:
             k: v.to(memory_format=torch.channels_last_3d) if v.ndim == 5 else v for k, v in self.weights.items()
         }
 
+    def to(self, device):
+        self.weights, self.share = {k: v.to(device) for k, v in self.weights.items()}, self.share.to(device)
+        return self
+
     @staticmethod
     def grey(block):
         """What it is given of the scan: no contrast of its own for every patch."""
