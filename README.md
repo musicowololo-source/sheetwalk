@@ -17,6 +17,7 @@ the upper left.*
 | **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, open detectors show lines along eight neighbouring windings, and in some of them, four detectors alike, [shapes of Greek letters](#letters-on-pherc-0125) |
 | **Used by others** | [scrollread](https://github.com/phantom755/scrollread) by phantom755 has looked for ink on all 2,092 windings of our first release. Where people have marked the ink, it finds it on our windings nearly as well as on the surfaces that they traced by hand ([more](#how-right-is-it)) |
 | **How right** | by 10,153 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 16 scrolls: where the confidence is 80 % or more, 98.2 % of the points have the winding of the rest of their patch (by chance 73 %). That is nearly a quarter of the papyrus, and the files say which |
+| **Beside the team's spiral fit** | measured by another author: [spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) follows 92 m of fibres that people traced on three scrolls. A fibre runs in one sheet; of their length 45 % stays within a quarter of a winding with sheetwalk, 35 % with a fit by the team's recipe, which is behind on each of the nine parts. Between published segments of PHerc. 0139 that lie 35 windings apart our count is right on 91 % of the lines, that of the fit on none ([more](#how-right-is-it)) |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
 | **Beside the team's winding model** | on rows of sheets that people counted on PHerc. Paris 4, our number is right for 93.5 % of 3,317 pairs (90.0 to 96.2, by chance 23 %), the model's for 86.7 % (83.0 to 89.8), and as often as ours where three or more of its rays agree. These are its published rays, of the model of August as far as we can tell; [ToukoUrsin](https://github.com/ToukoUrsin/wsm-v3-bridge) finds the one of December level with them on neighbouring windings. Both know this scroll |
 | **Beside turncount** | on 2 million points of patches that people verified on PHerc. Paris 4, the right winding lies within 4 voxels for 80.6 % with ours (by chance 23 %), for 54.1 % with its turns (17 %). On the rows that people counted both numbers are right equally often, and where the two agree and `certify` confirms both, for 99.9 % of 6,301 pairs ([more](docs/how_right.md#beside-turncount)) |
@@ -166,10 +167,24 @@ Its detectors had learned from the marks on the first three, so there it shows h
 of the marked papyrus we have no winding; these places are left out, counted as missed they cost 0.006 to 0.023.
 
 Four more projects have measured our windings with programs of their own.
-[spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) by TAUIL-Abd-Elilah follows 27 m of fibres on
-PHerc. 1451 that people traced: 37.1 % of their length stays within a quarter of a winding with sheetwalk, 33.1 % with a
-spiral fit by the team's recipe, 36.3 % with that fit once repaired (its distance to ours may be chance), 27.6 % with the
-windings of GreenTomato5.
+[spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) by TAUIL-Abd-Elilah (version 1.2, 26 December)
+compares them with the team's own way, the spiral fit, on fibres that people traced. A fibre runs in one sheet: how much of its
+length stays within a quarter of a winding? The sums over the parts are ours, by length:
+
+| | fibres | sheetwalk | a fit by the team's recipe | that fit, repaired |
+|---|---:|---:|---:|---:|
+| PHerc. 0139, four parts | 49.5 m | **47.4 %** | 32.9 % | 42.5 % |
+| PHerc. 1451, three parts | 32.2 m | 36.9 % | 33.4 % | **38.9 %** |
+| PHerc. MAN B, two parts | 10.1 m | **55.4 %** | 53.2 % | 51.3 % |
+
+On each of the nine parts sheetwalk is ahead of the recipe, which reads the team's newest winding model. On the two parts that
+nobody had opened before it is ahead of the repaired fit too, by 6.5 points (95 % range 5.4 to 7.6) on PHerc. 0139 and 2.8
+(1.2 to 4.4) on MAN B. Between published segments of PHerc. 0139 that lie 35 windings apart our count is right on 91 % of the
+lines, that of the fit on none, once repaired on 91 %; between others, 17 windings apart, on slices opened only once, on 92, 5
+and 96 %. The unrollings of Andreas Hadjinicolaou keep more of the fibres on the two scrolls that have them: 50.2 % on PHerc.
+0139, where these fibres helped to choose between settings, and 45.8 % on PHerc. 1451. The project uses our count as well: it
+chose one setting by it, and found with it where its own unrolling still loses windings.
+
 [voluta-paris4](https://github.com/AndreasHad04/voluta-paris4) by Andreas Hadjinicolaou on 1,919 steps from sheet to sheet
 that people counted on PHerc. Paris 4:
 
