@@ -3,6 +3,8 @@
     sheetwalk read SCROLL OUT --windings N N --ink --control
     python bench/ink_rows.py OUT N [N ...] [--from MM] [--to MM]
 
+Windings that `read --join` has joined to one strip are judged as one: 36-49 is the strip of windings 36 to 49.
+
 The picture of the ink is cut into upright strips, 3.7 mm wide, side by side, and each is judged alone: at which
 distance between 4 and 7 mm does its ink repeat best on the way down? Strips of bare papyrus, or of ink that the
 detector only imagines, answer anything. Strips of one column of text give the same answer. What counts is
@@ -36,8 +38,8 @@ from scipy.ndimage import gaussian_filter1d
 
 from sheetwalk.reading import PIXEL
 
-BY = 4  # pixels of the picture that become one
-MM = BY * PIXEL / 1000
+MM = 4 * PIXEL / 1000  # so large are the pixels that are judged, or nearly; those of the pictures are 9.4 um or larger
+FEW = 4  # every so many rows are enough for the waves
 WIDE = 3.745  # mm
 FINE, COARSE, MOST = 0.35, 4.0, 2.5  # mm: what is kept is between these; and where it is cut off, in its spread
 DISTANCES = np.arange(4.0, 7.005, 0.01)
@@ -51,9 +53,13 @@ Image.MAX_IMAGE_PIXELS = None
 
 
 def small(file):
-    picture = np.asarray(Image.open(file).convert("L"), np.float32)
-    height, width = (n // BY for n in picture.shape)
-    return picture[: height * BY, : width * BY].reshape(height, BY, width, BY).mean((1, 3))
+    """A picture with pixels as large as MM, and how large they are exactly."""
+    with Image.open(file) as image:
+        pixel = 25.4 / image.info["dpi"][0] if "dpi" in image.info else PIXEL / 1000
+        picture = np.asarray(image.convert("L"), np.float32)
+    by = max(round(MM / pixel), 1)
+    height, width = (n // by for n in picture.shape)
+    return picture[: height * by, : width * by].reshape(height, by, width, by).mean((1, 3)), by * pixel
 
 
 def down(ink, there, least):
@@ -100,12 +106,12 @@ def pieces(ink, papyrus, rows, wide, least=40.0):
 
 def waves_of(count):
     """A window over so many rows, and the waves of all distances."""
-    return np.hanning(count), np.exp(-2j * np.pi * np.arange(count)[::BY] * MM / DISTANCES[:, None])
+    return np.hanning(count), np.exp(-2j * np.pi * np.arange(count)[::FEW] * MM / DISTANCES[:, None])
 
 
 def repeats(lines, waves):
     """For every strip and distance the share of its rows' ups and downs that repeats at this distance."""
-    lines = lines[:, ::BY]
+    lines = lines[:, ::FEW]
     return np.abs(lines @ waves.T) ** 2 / np.maximum((lines**2).sum(1) * (lines != 0).sum(1) / 2, 1e-9)[:, None]
 
 
@@ -180,9 +186,10 @@ def across(found):
 
 
 def main():
+    global MM  # a long strip has larger pixels than a winding
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=Path, help="folder in which `sheetwalk read` has worked")
-    parser.add_argument("windings", type=int, nargs="+")
+    parser.add_argument("windings", nargs="+", help="numbers, or 36-49 for the strip that `read --join` made of these")
     parser.add_argument("--from", type=float, default=0, dest="begin", help="mm from the upper edge (default: 0)")
     parser.add_argument("--to", type=float, default=np.inf, help="mm from the upper edge (default: the lower edge)")
     parser.add_argument("--least", type=float, default=40, help="mm of papyrus that a strip needs (default: 40)")
@@ -190,15 +197,17 @@ def main():
     parser.add_argument("--pool", action="store_true", help="judge all windings together too")
     parser.add_argument("--across", type=float, metavar="WIDE", help="judge pieces of this width, in mm, as one")
     args, every = parser.parse_args(), {}
-    for number in args.windings:
-        name = lambda what: args.out / "read" / f"w{number:03d}_{what}.png"
+    for title in args.windings:
+        files = "-".join(f"w{int(number):03d}" for number in title.split("-"))
+        name = lambda what: args.out / "read" / f"{files}_{what}.png"
+        papyrus, MM = small(name("papyrus"))
         moved = round(args.shift / MM)
-        papyrus = small(name("papyrus"))[:, moved:] > 0
+        papyrus = papyrus[:, moved:] > 0
         rows = slice(int(args.begin / MM), int(min(args.to / MM, len(papyrus))))
         for what in ("ink", "control"):
             if name(what).exists():
-                print(f"winding {number}, {SHOWN[what]}")
-                ink = 1 - small(name(what))[:, moved:] / 255
+                print(f"winding {title}, {SHOWN[what]}")
+                ink = 1 - small(name(what))[0][:, moved:] / 255
                 if args.across:
                     found, chance = across(pieces(ink, papyrus, rows, args.across, args.least))
                     print(

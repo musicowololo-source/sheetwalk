@@ -38,22 +38,22 @@ gaps, and nobody has checked by hand whether each of them stays on one sheet; th
 
 ## Letters on PHerc. 0125
 
-![Five lines on winding 46 of PHerc. 0125: the ink by a detector that sees 1.2 mm at a time, beside the mean of three others, and both controls](docs/pherc0125_studio.jpg)
+![Windings 46, 45 and 44 of PHerc. 0125 joined to one sheet of 36 cm, the ink on the papyrus, and below three places of it enlarged, with shapes of Greek letters](docs/pherc0125_sheet.jpg)
 
-*Winding 46 of PHerc. 0125, 3.8 cm of the head of a column, in the team's scan of 23 December. Left:
+*Above: windings 46, 45 and 44 of PHerc. 0125, laid flat and joined to one sheet of 36 cm, with the ink that [Argus
+V3](https://huggingface.co/ruiconte/argus-v3) finds in the team's scan of 23 December. Below: the three frames 3.4 times as
+large, the mean of Argus V3, [Reader V4](https://huggingface.co/domenicor046/reader-v4), [Reader
+V5](https://huggingface.co/domenicor046/reader-v5) and, in a and b,
 [Studio](https://github.com/priyankaranke/vesuvius-studio-multiscroll-cpt), the network behind the First Letters of PHerc.
-211. It sees 1.2 mm of the papyrus at a time, less than half a letter, and so cannot make one up. Right: the mean of [Argus
-V3](https://huggingface.co/ruiconte/argus-v3), [Reader V4](https://huggingface.co/domenicor046/reader-v4) and [Reader
-V5](https://huggingface.co/domenicor046/reader-v5). Below, the controls: the same with the layers in reverse order. All four
-came out before this scan did, and none names this scroll among those that it learned from.*
+211. Studio sees 1.2 mm of the papyrus at a time, less than half a letter, and so cannot make one up; [alone it draws the same
+shapes](docs/pherc0125_studio.jpg). All four came out before this scan did, and none names this scroll among those that it
+learned from.*
 
-PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (25 December 2026).
-Along the upper edge of windings 42 to 49 Argus V3 and Reader V4 show lines, a little more than 5 mm apart. [Three windings
-read down to 17 cm](docs/pherc0125_across.jpg) show whole columns of them, at four places more than chance gives anywhere, and
-none with the layers reversed. Shapes of Greek letters stand in the five lines above, in [ten lines in a
-row](docs/pherc0125_lines.jpg) on winding 44, and in [five more](docs/pherc0125_right.jpg) at the right edge of winding 45, where
-the same four detectors agree. We are no papyrologists and give no reading. [The other pictures, the controls, and what all this does not
-show](docs/pherc0125.md).
+PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (26 December 2026). On these three
+windings the ink stands in columns of lines, one every 5.2 to 5.3 mm, that run on from winding to winding and end 3 cm above
+the lower edge; at 13 of 33 places along the sheet they are clearer than chance makes them at any, and with the layers in
+reverse order at none. Along the upper edge of windings 42 to 49 Argus V3 and Reader V4 show lines too. We are no papyrologists
+and give no reading. [The other pictures, the controls, and what all this does not show](docs/pherc0125.md).
 
 ## Get the windings
 
