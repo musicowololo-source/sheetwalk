@@ -15,7 +15,7 @@ the upper left.*
 |---|---|
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
 | **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, open detectors show lines on nine neighbouring windings, a sheet of 1.0 m, and at the clearest places whole lines of [shapes of Greek letters](#letters-on-pherc-0125), five detectors alike |
-| **Used by others** | [scrollread](https://github.com/phantom755/scrollread) by phantom755 has looked for ink on all 2,092 windings of our first release. Where people have marked the ink, it finds it on our windings nearly as well as on the surfaces that they traced by hand. [winding-join](https://github.com/phantom755/winding-join), by the same author too, makes one surface of two neighbouring windings of ours where a passage crosses from one to the other ([more](#how-right-is-it)) |
+| **Used by others** | [scrollread](https://github.com/phantom755/scrollread) by phantom755 has looked for ink on all 2,092 windings of our first release. Where people have marked the ink, it finds it on our windings nearly as well as on the surfaces that they traced by hand. [ArcheyChen](https://github.com/ArcheyChen/herculaneum-first-pass-sheets) has unrolled eight more scrolls with sheetwalk: 962 windings, 8.1 m². [winding-join](https://github.com/phantom755/winding-join), by phantom755 too, makes one surface of two neighbouring windings of ours where a passage crosses from one to the other ([more](#how-right-is-it)) |
 | **How right** | by 10,153 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 16 scrolls: where the confidence is 80 % or more, 98.2 % of the points have the winding of the rest of their patch (by chance 73 %). That is nearly a quarter of the papyrus, and the files say which |
 | **Beside the team's spiral fit** | measured by another author: [spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) follows 92 m of fibres that people traced on three scrolls. A fibre runs in one sheet; of their length 45 % stays within a quarter of a winding with sheetwalk, 35 % with a fit by the team's recipe, which is behind on each of the nine parts. Between published segments of PHerc. 0139 that lie 35 windings apart our count is right on 91 % of the lines, that of the fit on none ([more](#how-right-is-it)) |
 | **Beside HerculeX** | on the ten scrolls that both have, 84.7 % of the points of such patches lie within 4 voxels of one of our windings (82.5 to 86.3, by chance 54 %), 70.3 % within 4 voxels of its strip (68.3 to 72.2, by chance 43 %) |
@@ -180,6 +180,15 @@ of the marked papyrus we have no winding; these places are left out, counted as 
 [winding-join](https://github.com/phantom755/winding-join) by phantom755 (26 December) takes two neighbouring windings of
 version 1.1 and makes one small surface where a passage runs from one on to the other. It has asked for 837 such pieces on
 three of our scrolls, and 734 passed its checks.
+
+[herculaneum-first-pass-sheets](https://github.com/ArcheyChen/herculaneum-first-pass-sheets) by ArcheyChen (26 December)
+holds eight scrolls that our release does not have, unrolled with sheetwalk: 962 windings and 8.1 m² of PHerc. 175A, 175B,
+306B, 483A, 483B, 490A, 846A and 846B. It asks the scan itself whether a sheet runs along the layers of the papyrus: within
+25 degrees at 79 to 95 % of the points. In the same blocks of three of these scrolls HerculeX follows the layers equally
+well, but there 64 to 68 % of the papyrus has a sheet, with sheetwalk 73 to 83 %. What went wrong is there, too: on PHerc.
+483A and 490A the count did not hang together, so their numbers are labels only, PHerc. 490B failed, and with 16 threads the
+last step of `unroll` ran out of memory. For that ArcheyChen has sent
+[a repair](https://github.com/musicowololo-source/sheetwalk/pull/1).
 
 Four more projects have measured our windings with programs of their own.
 [spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) by TAUIL-Abd-Elilah (version 1.2, 26 December)
@@ -426,11 +435,16 @@ PHerc. 0332 without annotations. We have not run a fit of a whole scroll.
 - [scrollread](https://github.com/phantom755/scrollread) by phantom755 looks for ink on every winding of a whole scroll on a
   graphics card, in 6 to 68 minutes; it takes the windings from here. So does
   [winding-join](https://github.com/phantom755/winding-join) by the same author, which joins two of them where a passage
-  crosses.
+  crosses. [herculaneum-first-pass-sheets](https://github.com/ArcheyChen/herculaneum-first-pass-sheets) by ArcheyChen has
+  run the program itself on eight more scrolls, and has a tool that repairs a sheet where it jumps to its neighbour.
 - [InkTab](https://github.com/pifulicaa/inktab) by pifulicaa looks for ink in a browser, without any installation. It reads
   tifxyz surfaces such as ours, [for example these](docs/pherc0125.md#see-it-in-your-browser).
 - [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts gives whole surface tracks an
   integer winding with exact minimum cuts, on a laptop.
+  [windvote](https://github.com/Polymindefinitivo/windvote) by Polymindefinitivo (26 December) does so with patches of the
+  Lasagna volume, for all of PHerc. 0332 and 1667 on two processor cores. On the 51 lines of PHerc. 0332 that people traced,
+  65.3 % of its points lie within a quarter of a winding, with the best published fit 60.0 %. Of the scrolls of the Grand
+  Prize it has tried three, a slab each.
 - [windcon](https://github.com/praysimanjuntak/windcon) by Pray Apostel finds paths that stay on one winding,
   and was the first to fit a whole scroll without any annotation of it, on a GPU.
 - [winding-field](https://github.com/LimeGS/winding-field) by Leonel Wainer and
