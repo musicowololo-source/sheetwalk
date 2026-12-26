@@ -4,7 +4,7 @@ import json
 import shutil
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from itertools import product
+from itertools import count, product
 
 import numpy as np
 import pytest
@@ -13,7 +13,7 @@ from conftest import write_zarr
 from PIL import Image
 from scipy.ndimage import map_coordinates
 
-from sheetwalk import cli, contour, field, flatten, layers, patches, reading, unroll, volumes
+from sheetwalk import cli, contour, field, flatten, layers, patches, reading, rigid, unroll, volumes
 from sheetwalk.inputs import read_surface, scan, write_surface
 from sheetwalk.kernels import Mask, pack_bricks
 from sheetwalk.numbering import NONE
@@ -131,6 +131,21 @@ def test_the_scale_is_that_of_the_level_on_which_the_predictions_were_made():
     assert {scan(entry)["scale_factor"] for entry in known.values() if entry["voxel_size_um"] < 9.5} == {1}
     assert {scan(entry)["scale_factor"] for entry in known.values() if entry["voxel_size_um"] > 9.5} == {0.25}
     assert scan({}) == {}
+
+
+def test_a_winding_that_cannot_be_laid_flat_is_left_out(unrolled, tmp_path, monkeypatch):
+    (scroll, out), copy, calls, lay_flat = unrolled, tmp_path / "copy", count(), rigid.lay_flat
+    copy.mkdir()
+    for name in ("winding_inference", "winding_field", "spiral-inputs.json", "umbilicus.json"):
+        (copy / name).symlink_to(out / name)
+
+    def nothing_of_the_first(points, *others):
+        flat, level = lay_flat(points, *others)
+        return (np.full_like(flat, np.nan) if next(calls) == 0 else flat), level
+
+    monkeypatch.setattr(rigid, "lay_flat", nothing_of_the_first)
+    assert unroll.unroll(cli.open_scroll(str(scroll.folder / "paper.json")), copy, windings=(5, 7), log=str) == 2
+    assert len(surfaces(copy)) == 2
 
 
 def test_a_stopped_run_goes_on_and_gives_the_same(unrolled, tmp_path):

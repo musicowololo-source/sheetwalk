@@ -36,6 +36,7 @@ PULL = ((6.0, 5.0), (6.0, 3.5), (5.0, 2.5), (4.5, 1.8), (4.0, 1.2))  # reach in 
 THICKEST = 9  # voxels; a thicker run of the prediction is not one sheet
 ON_SHEET = 2.0  # voxels between surface and sheet at which a point counts as being on it
 PART, OVER = 48, 10  # rows worked on at once, and how far each part goes beyond on both sides
+AT_ONCE = 4  # windings laid flat and written at once: each needs up to a few GB
 BEYOND = 200  # voxels along z beyond a part from which rays are read to tell how sure it is
 EVERY = 3  # of the points in both directions one is written
 NEAR, FEWEST = 5.0, 0.1  # width in points and share of the points on a sheet around a point, for it to be written
@@ -187,12 +188,14 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
         points, signs = points[..., :3], np.nan_to_num(points[..., 3:])
         level = confidence.percent(signs, step) if signs.size else np.zeros(points.shape[:2])
         points, level = rigid.lay_flat(points, step, level[..., None], turns(points, scroll.axis, sense))
+        if not np.isfinite(points).any():  # nothing of it could be laid flat
+            return None
         more = dict(confidence=np.nan_to_num(level[..., 0]).clip(0, 100).round().astype(np.uint8)) if signs.size else {}
         name = f"w{w:03d}"
         return write_surface(folder / FOLDER / name, points, f"{scroll.name}_{name}", step, voxel, about, **more)
 
     voxel, about = scroll.facts.get("voxel_size_um"), scan(scroll.facts)
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
+    with ThreadPoolExecutor(min(os.cpu_count(), AT_ONCE)) as pool:
         areas = {w: area for w, area in zip(numbers, pool.map(finish, numbers)) if area is not None}
     log(f"{sum(areas.values()):.0f} cm2 of papyrus")
     for left in (folder / FOLDER).glob("w[0-9]*") if everything else ():  # by an earlier count
