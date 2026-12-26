@@ -61,8 +61,9 @@ PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published rea
 windings the ink stands in columns of lines, one every 4.9 to 5.7 mm, that run on from winding to winding and end 3 cm
 above the lower edge. At 57 of 100 places along the sheet they are clearer than chance makes them there in any
 of 1,000 trials, in the control at one. A rule that looks for single clear lines finds 85 of its 108 best places
-clearer than the best one in the controls. We are no papyrologists and give no reading. [All pictures, the controls, and what this does not
-show](docs/pherc0125.md).
+clearer than the best one in the controls. We are no papyrologists and give no reading. [All pictures, the controls, and
+what this does not show](docs/pherc0125.md), and [labels to train a detector
+with](docs/pherc0125.md#labels-to-train-with).
 
 ## Get the windings
 

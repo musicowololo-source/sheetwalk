@@ -47,7 +47,7 @@ Rectina m6 we asked last, on 26 December, when these places already stood on thi
 ink follows the mean of the others with 0.87 to 0.91, moved to 300 other places with 0.30 at most. The controls of g by
 Reader V5 and Studio are missing so far. The inks of the seven places as numbers, one by one and with their controls:
 [pherc0125_inks.npz](pherc0125_inks.npz), for numpy: `e_rectina-m6` is the ink of frame e by Rectina m6 and `e_rectina-m6_c`
-its control, from 0 to 63, in pixels of 0.0374 mm; `places` says where the frames lie on the windings of the release.
+its control, from 0 to 63 as in the pictures from white to black, in pixels of 0.0374 mm; `places` says where the frames lie.
 
 ![Frame e: ten lines of a column on winding 44, the mean of four ink detectors, the papyrus, each detector alone, and the controls](pherc0125_lines.jpg)
 
@@ -113,6 +113,16 @@ https://github.com/musicowololo-source/sheetwalk/tree/main/docs/browser
 ```
 
 We have not run InkTab ourselves. That the seven surfaces hold the papyrus of our pictures we have checked.
+
+## Labels to train with
+
+What the detectors agree on at the seven places, as pictures to train a detector with: [docs/labels](labels), for each of
+the small surfaces in the folder [browser](browser) two of them, one pixel for one voxel, of the size that VC3D gives the
+surface at scale 1. `..._inklabels.png` is white where at least three detectors see ink and their controls do not,
+`..._supervision_mask.png` where that is sure: there, and where none of them sees any
+([ink_labels.py](../bench/ink_labels.py)). Nobody has drawn these labels by hand: what all the detectors get wrong, they get
+wrong too. That labels and surfaces fit we have checked: we cut the layers along the small surface of frame f anew, and
+there the ink of Rectina m6 lies on its labels to the voxel (correlation 0.93).
 
 ## Could it be chance?
 
@@ -219,6 +229,7 @@ sheetwalk read PHerc0125 PHerc0125 --windings 47 47 --ink --newest --z 16700 176
 sheetwalk read PHerc0125 PHerc0125 --windings 41 49 --ink --control --newest --join --patch 640
 python bench/ink_rows.py PHerc0125 49 48 47 46 45 44 43 42 41 41-49 --from 8 --to 166 --across 40
 python bench/ink_halves.py PHerc0125 41-49  # the upper half foretells the lower one
+python bench/ink_labels.py  # the labels, from docs/pherc0125_inks.npz
 python bench/ink_rows.py PHerc0125 44 45 46
 python bench/ink_lines.py PHerc0125 41 42 43 44 45 46 47 48 49 --picture clearest.jpg
 ```
