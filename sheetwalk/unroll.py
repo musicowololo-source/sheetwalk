@@ -36,7 +36,9 @@ PULL = ((6.0, 5.0), (6.0, 3.5), (5.0, 2.5), (4.5, 1.8), (4.0, 1.2))  # reach in 
 THICKEST = 9  # voxels; a thicker run of the prediction is not one sheet
 ON_SHEET = 2.0  # voxels between surface and sheet at which a point counts as being on it
 PART, OVER = 48, 10  # rows worked on at once, and how far each part goes beyond on both sides
-AT_ONCE = 4  # windings laid flat and written at once: each needs up to a few GB
+# Windings worked on at once: laying one flat and writing it needs up to a few GB, and more threads than this
+# mostly wait for one another in Python
+AT_ONCE = 4
 BEYOND = 200  # voxels along z beyond a part from which rays are read to tell how sure it is
 EVERY = 3  # of the points in both directions one is written
 NEAR, FEWEST = 5.0, 0.1  # width in points and share of the points on a sheet around a point, for it to be written
@@ -143,7 +145,7 @@ def unroll(scroll, folder, z_range=None, windings=None, every=EVERY, log=print):
     file, numbers = lambda part: work / f"{part[0]:05d}.npz", range(windings[0], windings[1] + 1)
     window = Window(scroll, int(2 * (PART + 2 * OVER + 8) * SPACING), known["box"], only="surface")
     reach = lambda part: (int((part[0] - OVER - 4) * SPACING), int((part[1] + OVER + 4) * SPACING))
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
+    with ThreadPoolExecutor(min(os.cpu_count(), AT_ONCE)) as pool:
         for part, (mask, _) in walk(window, [p for p in parts if not file(p).exists()], reach):
             rows = np.arange(max(part[0] - OVER, 0), min(part[1] + OVER, end))
             own = slice(part[0] - rows[0], part[1] - rows[0])
