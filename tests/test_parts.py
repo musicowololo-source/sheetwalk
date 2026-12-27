@@ -1,6 +1,7 @@
 """The parts whose right answer is known: cuts, solver, axis, orientation, store."""
 
 import json
+import os
 
 import numpy as np
 import pytest
@@ -76,6 +77,15 @@ def test_links_stay_bundled_when_clusters_are_joined(seed):
     assert (start == np.searchsorted(np.sort(np.concatenate([v, u])), np.arange(n + 1))).all()
     for one, other in zip((np.r_[u, v], np.r_[d, -d], np.tile(w, 2)), ends):
         assert one[order].tobytes() == other.tobytes()
+
+
+@pytest.mark.parametrize("asked", (None, "3"))
+def test_processes_that_count_take_one_thread_for_matrices(monkeypatch, asked):
+    key = "OPENBLAS_NUM_THREADS"
+    monkeypatch.setenv(key, asked) if asked else monkeypatch.delenv(key, raising=False)
+    with numbering._workers() as pool:
+        assert pool.submit(os.getenv, key).result() == (asked or "1")
+    assert os.environ.get(key) == asked
 
 
 def test_only_pairs_with_an_earlier_ray_are_looked_for():

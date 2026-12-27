@@ -19,8 +19,10 @@ numbers together they come out differently, and most of those that are wrong are
 recounts tell what to trust, not what is right: a vote among them was worse than the first count.)
 """
 
+import os
 import zlib
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from itertools import repeat
 from multiprocessing import get_context
 from typing import NamedTuple
@@ -238,10 +240,25 @@ def find_sense(folders, axis, pool, log=print):
     return max(share, key=share.get), dict(slabs=len(best), share=share)
 
 
+@contextmanager
+def _workers():
+    """Processes that count. None of them multiplies matrices, but as numpy is loaded its library for that takes
+    memory for a thread on every core, on Windows more than 1 GB in each process with 24 cores."""
+    key = "OPENBLAS_NUM_THREADS"
+    asked = os.environ.get(key)
+    os.environ[key] = asked or "1"
+    try:
+        with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
+            yield pool
+    finally:
+        if asked is None:
+            del os.environ[key]
+
+
 def number(scroll, out, names, recounts=RECOUNTS, log=print):
     """Number the crossings of all shards and write the rays. Returns facts for the manifest."""
     folders, axis = [out / name for name in names], scroll.axis
-    with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
+    with _workers() as pool:
         found, around = find_sense(folders, axis, pool, log)
         sense = scroll.facts.get("sense") or found
         if sense != found and around["share"][found] > CLEAR:
