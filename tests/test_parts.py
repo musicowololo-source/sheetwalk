@@ -9,7 +9,7 @@ from scipy.sparse import coo_array
 from scipy.sparse.csgraph import maximum_flow
 from scipy.spatial import cKDTree
 
-from sheetwalk import mincut, numbering, orient, solver, store, umbilicus, volumes
+from sheetwalk import links, mincut, numbering, orient, solver, store, umbilicus, volumes
 
 
 @pytest.mark.parametrize("seed", range(80))
@@ -76,6 +76,22 @@ def test_links_stay_bundled_when_clusters_are_joined(seed):
     assert (start == np.searchsorted(np.sort(np.concatenate([v, u])), np.arange(n + 1))).all()
     for one, other in zip((np.r_[u, v], np.r_[d, -d], np.tile(w, 2)), ends):
         assert one[order].tobytes() == other.tobytes()
+
+
+def test_only_pairs_with_an_earlier_ray_are_looked_for():
+    rng = np.random.default_rng(3)
+    length = rng.integers(1, 6, 400)
+    offsets, ray = np.append(0, np.cumsum(length)), np.repeat(np.arange(400), length)
+    points = rng.uniform(0, 300, (len(ray), 3))
+    tree, first_new, right = cKDTree(points), 150, set()
+    for b in range(first_new, 400):
+        ends = offsets[b], offsets[b + 1] - 1
+        for at in (ends[0], sum(ends) // 2, ends[1]):
+            near = tree.query(points[at], k=30)[1]
+            near = near[np.linalg.norm(points[near] - points[at], axis=1) < 40]
+            right |= {(int(a), b) for a in ray[near] if a < first_new}
+    found = links._candidates(points, ray, offsets, first_new, 40, 30)
+    assert len(right) > 300 and list(zip(*(k.tolist() for k in found))) == sorted(right)
 
 
 def test_numbers_are_found_although_a_tenth_of_the_links_is_wrong():

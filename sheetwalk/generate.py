@@ -112,11 +112,9 @@ def link_slab(view, rays, others, settings):
         both = links.join([close, rays])
         i, j, votes = links.sheet_links(view, both, settings, first_new=len(close["origin"]))
         # one end in the earlier shard, the other one here
-        a, b = np.minimum(i, j), np.maximum(i, j)
-        across = (a < len(crossing)) & (b >= len(crossing))
-        out[f"i{number}"] = crossing[a[across]]
-        out[f"j{number}"] = b[across] - len(crossing)
-        out[f"votes{number}"] = votes[across]
+        out[f"i{number}"] = crossing[i]
+        out[f"j{number}"] = j - len(crossing)
+        out[f"votes{number}"] = votes
     return out
 
 
