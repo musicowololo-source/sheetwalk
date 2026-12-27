@@ -45,7 +45,7 @@ NEAR, FEWEST = 5.0, 0.1  # width in points and share of the points on a sheet ar
 FOLDER = "windings"
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def nearest_sheet(mask, points, normals, reach):
     """Signed way along the normal to the middle of the nearest predicted sheet, NaN where none is in reach."""
     rows, columns = points.shape[:2]

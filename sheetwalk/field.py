@@ -108,7 +108,7 @@ def turn_slope(points, axis, sense):
     return np.stack([-(along_y * lean[:, 0] + along_x * lean[:, 1]), along_y, along_x], -1)
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def _corners(points, lo, h, shape, index, share):
     for c in range(len(points)):
         q = np.empty(3)
@@ -123,7 +123,7 @@ def _corners(points, lo, h, shape, index, share):
             share[c, e] = (q[0] if u else 1 - q[0]) * (q[1] if v else 1 - q[1]) * (q[2] if w else 1 - q[2])
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def _gather(index, share, values):
     out = np.zeros(len(index))
     for c in range(len(index)):
