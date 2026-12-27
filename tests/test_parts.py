@@ -146,3 +146,16 @@ def test_a_store_is_read_over_the_network_too(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "read_file", lambda url: volumes.read_file(url.replace("https://bucket", str(tmp_path))))
     back = store.read("https://bucket/")
     assert all((back[k] == rays[k]).all() for k in ("origin", "step", "offsets", "t", "level", "winding"))
+
+
+def test_a_ring_takes_memory_only_for_the_rows_in_use():
+    # 4 TB could never be had at once
+    ring = volumes.Ring(64, (1000, 1000), [(256, 256)])
+    rows = ring.rows(3)
+    ring.data[0][rows] = 7
+    ring.index[0, 0, :3] = rows
+    ring.held.add(0)
+    ring.drop_below(1)
+    again = ring.rows(5)
+    ring.data[0][again[3:]] = 9
+    assert set(rows) <= set(again) and (ring.data[0][rows] == 7).all() and (ring.data[0][again[3:]] == 9).all()
