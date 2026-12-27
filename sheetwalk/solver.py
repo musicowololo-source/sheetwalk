@@ -49,6 +49,60 @@ def bundle(u, v, d, w, count):
 
 
 @nb.njit(cache=True)
+def _renumbered(u, v, d, w, new, shift, joined, count):
+    """The keys, see `bundle`, and weights of bundled links after clusters were joined: those between two clusters
+    that stayed as they were, still in order, and the others, in the order they had."""
+    same, same_w = np.empty(len(u), np.int64), np.empty(len(u))
+    other, other_w, m, n = np.empty(len(u), np.int64), np.empty(len(u)), 0, 0
+    for i in range(len(u)):
+        p, q, step = new[u[i]], new[v[i]], d[i] - (shift[v[i]] - shift[u[i]])
+        if p == q:
+            continue
+        if p > q:
+            p, q, step = q, p, -step
+        key = (p * count + q) * SPAN + step + SPAN // 2
+        if joined[p] or joined[q]:
+            other[n], other_w[n] = key, w[i]
+            n += 1
+        else:
+            same[m], same_w[m] = key, w[i]
+            m += 1
+    return same[:m], same_w[:m], other[:n], other_w[:n]
+
+
+@nb.njit(cache=True)
+def _side_by_side(one, one_w, two, two_w, count):
+    """Two sets of links in order, given by their keys, as one. No key is in both."""
+    n = len(one) + len(two)
+    u, v, d, w = np.empty(n, np.int64), np.empty(n, np.int64), np.empty(n, np.int64), np.empty(n)
+    i = j = 0
+    for k in range(n):
+        if j == len(two) or (i < len(one) and one[i] < two[j]):
+            key, w[k] = one[i], one_w[i]
+            i += 1
+        else:
+            key, w[k] = two[j], two_w[j]
+            j += 1
+        pair = key // SPAN
+        u[k], v[k], d[k] = pair // count, pair % count, key % SPAN - SPAN // 2
+    return u, v, d, w
+
+
+def rebundle(u, v, d, w, new, shift, count):
+    """What `bundle` makes of links that were bundled before clusters were joined.
+
+    new: number of the cluster in which each one is now, rising among those that were joined to none;
+    shift: by how much its nodes moved. Only links of joined clusters have to be sorted again.
+    """
+    joined = np.bincount(new, minlength=count) > 1
+    same, same_w, key, w = _renumbered(u, v, d, w, new, shift, joined, count)
+    order = np.argsort(key, kind="stable")
+    key, w = key[order], w[order]
+    n = _add_equal(key, w)
+    return _side_by_side(same, same_w, key[:n], w[:n], count)
+
+
+@nb.njit(cache=True)
 def _clearest(u, v, w, count):
     """For each cluster its clearest neighbour: margin of the best difference over the second."""
     top, who, how = np.zeros(count), np.full(count, -1, np.int64), np.zeros(count, np.int64)
@@ -96,7 +150,7 @@ def merge(n, a, b, d, w, ratio=0.6):
         cluster = number[parent[cluster]]
         count = int(number[-1]) + 1
         rounds.append(cluster)
-        u, v, d, w = bundle(number[parent[u]], number[parent[v]], d - (shift[v] - shift[u]), w, count)
+        u, v, d, w = rebundle(u, v, d, w, number[parent], shift, count)
     return cluster, x, rounds
 
 
@@ -128,16 +182,35 @@ def _vote(start, other, want, w, x, order):
     return gained
 
 
+@nb.njit(cache=True)
+def _ends(u, v, d, w, count):
+    """The links of each cluster one after the other: where they begin, the other end, difference and weight.
+
+    Those come first in which the cluster is the second one.
+    """
+    start = np.zeros(count + 1, np.int64)
+    for i in range(len(u)):
+        start[u[i] + 1] += 1
+        start[v[i] + 1] += 1
+    for c in range(count):
+        start[c + 1] += start[c]
+    place = start[:-1].copy()
+    other, want, weight = np.empty(2 * len(u), np.int64), np.empty(2 * len(u), np.int64), np.empty(2 * len(u))
+    for here, there, sign in ((v, u, 1), (u, v, -1)):
+        for i in range(len(u)):
+            k = place[here[i]]
+            other[k], want[k], weight[k] = there[i], sign * d[i], w[i]
+            place[here[i]] += 1
+    return start, other, want, weight
+
+
 def polish(x, a, b, d, w, cluster=None, free=None, sweeps=20):
     """Move clusters (or single nodes), those marked in `free`, one by one while it helps."""
     if cluster is None:
         cluster = np.arange(len(x))
     count = int(cluster.max()) + 1
     u, v, r, w = bundle(cluster[a], cluster[b], d - (x[b] - x[a]), w.astype(float), count)
-    source = np.concatenate([v, u])
-    order = np.argsort(source, kind="stable")
-    start = np.searchsorted(source[order], np.arange(count + 1))
-    other, want, w = np.concatenate([u, v])[order], np.concatenate([r, -r])[order], np.tile(w, 2)[order]
+    start, other, want, w = _ends(u, v, r, w, count)
     moved = np.zeros(count, np.int64)
     nodes = np.arange(count) if free is None else np.flatnonzero(free)
     nodes = np.random.default_rng(0).permutation(nodes)

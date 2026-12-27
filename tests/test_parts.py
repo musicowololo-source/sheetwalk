@@ -56,6 +56,28 @@ def test_moving_regions_ends_at_the_least_sum_there_is(seed):
     assert (w * np.abs(y[v] - y[u] - d)).sum() == pytest.approx(least)
 
 
+@pytest.mark.parametrize("seed", range(60))
+def test_links_stay_bundled_when_clusters_are_joined(seed):
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(2, 60))
+    u, v = rng.integers(0, n, (2, int(rng.integers(0, 600))))
+    u, v, d, w = solver.bundle(u, v, rng.integers(-2, 3, len(u)), rng.exponential(1.0, len(u)), n)
+    # some clusters join another one, which may come before or after them
+    root = rng.random(n) < rng.random()
+    root[rng.integers(n)] = True
+    parent = np.where(root, np.arange(n), rng.choice(np.flatnonzero(root), n))
+    new, shift = (np.cumsum(root) - 1)[parent], np.where(root, 0, rng.integers(-2, 3, n))
+    args = new[u], new[v], d - (shift[v] - shift[u]), w, int(root.sum())
+    for one, other in zip(solver.bundle(*args), solver.rebundle(u, v, d, w, new, shift, args[-1])):
+        assert one.dtype == other.dtype and one.tobytes() == other.tobytes()
+    # and the links of every cluster in the order of a stable sort
+    order = np.argsort(np.concatenate([v, u]), kind="stable")
+    start, *ends = solver._ends(u, v, d, w, n)
+    assert (start == np.searchsorted(np.sort(np.concatenate([v, u])), np.arange(n + 1))).all()
+    for one, other in zip((np.r_[u, v], np.r_[d, -d], np.tile(w, 2)), ends):
+        assert one[order].tobytes() == other.tobytes()
+
+
 def test_numbers_are_found_although_a_tenth_of_the_links_is_wrong():
     rng = np.random.default_rng(1)
     points = rng.uniform(0, 1000, (5000, 3))
