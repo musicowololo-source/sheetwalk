@@ -5,7 +5,9 @@ with shapes of Greek letters, at the clearest places a whole line of them side b
 the same shapes, one of them although it sees only 1.2 mm of papyrus at a time, less than half a letter, and one that was
 asked only when the places had been chosen. The nine windings, read from edge to edge and joined, are a sheet of 1.0 m. At 57
 of 100 places on it lines stand out beyond chance, one every 4.9 to 5.7 mm, in the control at one. We are no papyrologists
-and give no reading. We know of no published reading of this scroll (26 December 2026). An AI (Claude, by Anthropic) made
+and give no reading. When this page went online, on 25 December 2026, we knew of no published reading of this scroll. On the 28th the
+[First Letters prize](https://scrollprize.substack.com/p/santa-brought-letters-first-letters) for it went to the team Urim and Thummim, for
+letters on an unrolling of their own ([its code](https://github.com/StewartSethA/UrimAndThummim-PHerc0125)). An AI (Claude, by Anthropic) made
 the pictures, the tests and this page.**
 
 ![Lines of PHerc. 0125 on windings 46, 41, 42, 48 and 47: large the ink, small the papyrus, one detector alone and the control](pherc0125_five.jpg)

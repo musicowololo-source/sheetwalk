@@ -14,7 +14,7 @@ version, and what five other projects have measured on our windings with program
   GreenTomato5](#beside-the-windings-of-greentomato5),
   [37 published windings of PHerc. 0139](#pherc-0139-by-37-published-windings)
 - [Letters that were read there before](#letters-that-were-read-there-before), [shapes of letters on PHerc.
-  0125](pherc0125.md), of which we know no reading, and [where to look first](#where-to-look-first)
+  0125](pherc0125.md), and [where to look first](#where-to-look-first)
 - [All scrolls, by the scan alone](#all-scrolls-by-the-scan-alone)
 - [Where the count drifts, and why](drift.md)
 - [The programs that repeat these tests](#the-programs-that-repeat-these-tests)
@@ -443,7 +443,8 @@ patches, the published one in 11. The numbers of ours are 24 higher: w047 is the
 
 ## Letters that were read there before
 
-Three of this autumn's First Letters prizes went to scrolls of our list: [PHerc.
+Seven First Letters prizes of autumn 2026 went to scrolls of our list. The [last four](https://scrollprize.substack.com/p/santa-brought-letters-first-letters),
+of 28 December (PHerc. 125, 257, 1218 and 1545), came after this test. The other three are [PHerc.
 343](https://github.com/Nieuwlaar/pherc343-first-letters) by Erwin Nieuwlaar, [PHerc.
 211](https://scrollprize.substack.com/p/first-letters-emerge-from-pherc-211) by Priyank Aranke, and [PHerc.
 358](https://github.com/l-pommeret/pherc0358-first-letters) by The Greek Library Team, Jules Deret, Thibault Wagret and

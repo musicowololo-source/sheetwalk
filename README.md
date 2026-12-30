@@ -14,7 +14,7 @@ the upper left.*
 | | |
 |---|---|
 | **New here** | the windings one by one, each from end to end of its scroll, with its number, and at every point how sure that number is |
-| **Letters** | on PHerc. 0125, a scroll of the Grand Prize of which we know no published reading, open detectors show lines on nine neighbouring windings, a sheet of 1.0 m, and at the clearest places whole lines of [shapes of Greek letters](#letters-on-pherc-0125), five detectors alike |
+| **Letters** | on PHerc. 0125, a scroll of the Grand Prize, open detectors show lines on nine neighbouring windings, a sheet of 1.0 m, and at the clearest places whole lines of [shapes of Greek letters](#letters-on-pherc-0125), five detectors alike |
 | **Used by others** | [scrollread](https://github.com/phantom755/scrollread) by phantom755 has looked for ink on all 2,092 windings of our first release. Where people have marked the ink, it finds it on our windings nearly as well as on the surfaces that they traced by hand. [ArcheyChen](https://github.com/ArcheyChen/herculaneum-first-pass-sheets) has unrolled eight more scrolls with sheetwalk: 962 windings, 8.1 m². [winding-join](https://github.com/phantom755/winding-join), by phantom755 too, makes one surface of two neighbouring windings of ours where a passage crosses from one to the other. [jury](https://github.com/RaduGoga/jury) by RaduGoga joins our count with those of three others ([more](#how-right-is-it)) |
 | **How right** | by 10,153 patches of [ATLAS-15k](https://huggingface.co/datasets/Qualzz20/ATLAS-15k) on 16 scrolls: where the confidence is 80 % or more, 98.2 % of the points have the winding of the rest of their patch (by chance 73 %). That is nearly a quarter of the papyrus, and the files say which |
 | **Beside the team's spiral fit** | measured by another author: [spiral-fit-repair](https://github.com/TAUIL-Abd-Elilah/spiral-fit-repair) follows 92 m of fibres that people traced on three scrolls. A fibre runs in one sheet; of their length 45 % stays within a quarter of a winding with sheetwalk, 35 % with a fit by the team's recipe, which is behind on each of the nine parts. Between published segments of PHerc. 0139 that lie 35 windings apart our count is right on 91 % of the lines, that of the fit on none ([more](#how-right-is-it)) |
@@ -58,7 +58,9 @@ did, and none names this scroll among those that it learned from.*
 lines above and other clear places lie. The wide dark patches show in the control too and are hardly ink. [Every winding by
 itself, larger](docs/pherc0125_windings.md).*
 
-PHerc. 0125 is a scroll of the 2027 Grand Prize, and we know of no published reading of it (26 December 2026). On these nine
+PHerc. 0125 is a scroll of the 2027 Grand Prize. When these pictures went online, on 25 December 2026, we knew of no
+published reading of it; on the 28th the [First Letters prize](https://scrollprize.substack.com/p/santa-brought-letters-first-letters)
+for this scroll went to the team Urim and Thummim, for letters on an unrolling of their own. On our nine
 windings the ink stands in columns of lines, one every 4.9 to 5.7 mm, that run on from winding to winding and end 3 cm
 above the lower edge. At 57 of 100 places along the sheet they are clearer than chance makes them there in any
 of 1,000 trials, in the control at one. A rule that looks for single clear lines finds 85 of its 108 best places
@@ -351,8 +353,9 @@ version on 74.9 % (14) of the points and with the corrected one on **96.7 %** (1
 ours points to [49 more places](docs/slips_PHerc0139.csv) that look wrong
 ([how far to trust this list](docs/how_right.md#pherc-0139-by-37-published-windings)).
 
-**By letters that were read there before.** Three of this autumn's First Letters prizes went to scrolls of
-our list: [PHerc. 343](https://github.com/Nieuwlaar/pherc343-first-letters) by Erwin Nieuwlaar, [PHerc.
+**By letters that were read there before.** Seven First Letters prizes of autumn 2026 went to scrolls of
+our list. The [last four](https://scrollprize.substack.com/p/santa-brought-letters-first-letters), of 28
+December (PHerc. 125, 257, 1218 and 1545), came after this test. The other three are [PHerc. 343](https://github.com/Nieuwlaar/pherc343-first-letters) by Erwin Nieuwlaar, [PHerc.
 211](https://scrollprize.substack.com/p/first-letters-emerge-from-pherc-211) by Priyank Aranke, and [PHerc.
 358](https://github.com/l-pommeret/pherc0358-first-letters) by The Greek Library Team, Jules Deret, Thibault
 Wagret and Luc Pommeret. On our windings one detector that everybody can download sees the same letters in
