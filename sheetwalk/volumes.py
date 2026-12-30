@@ -4,6 +4,7 @@ import ctypes
 import json
 import mmap
 import os
+import platform
 import threading
 import weakref
 from concurrent.futures import ThreadPoolExecutor
@@ -192,6 +193,8 @@ if os.name == "nt":
     _kernel.VirtualAlloc.restype = ctypes.c_void_p
     _kernel.VirtualFree.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_ulong)
 COMMIT, RESERVE, RELEASE, READ_WRITE = 0x1000, 0x2000, 0x8000, 0x04  # what Windows calls them
+# Python has a name for it only since 3.13
+LAZY = getattr(mmap, "MAP_NORESERVE", 0x4000 if platform.system() == "Linux" else None)
 
 
 def _windows_memory(address, size, how):
@@ -215,9 +218,9 @@ def _untouched(shape):
         room = (ctypes.c_uint8 * size).from_address(address)
         weakref.finalize(room, _kernel.VirtualFree, address, 0, RELEASE).atexit = False
         return np.frombuffer(room, np.uint8).reshape(shape)
-    if not hasattr(mmap, "MAP_NORESERVE") or not size:
+    if LAZY is None or not size:
         return np.empty(shape, np.uint8)
-    flags = mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | mmap.MAP_NORESERVE
+    flags = mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | LAZY
     return np.frombuffer(mmap.mmap(-1, size, flags=flags), np.uint8).reshape(shape)
 
 
