@@ -16,6 +16,7 @@ from .volumes import WORKERS
 BLOCK = 96  # pixels: edge of the parts of a surface that are sampled at once
 KEPT = 1.2e9  # bytes of decoded chunks kept in memory
 WIDEST = 900  # voxels; a part that spans more is torn and stays empty
+NEAR = 1e-3  # voxels
 
 
 @nb.njit(nogil=True)
@@ -36,6 +37,36 @@ def _sample(volume, corner, points, normals, offsets, out):
                 far = (1 - b) * ((1 - c) * volume[p + 1, q, r] + c * volume[p + 1, q, r + 1])
                 far += b * ((1 - c) * volume[p + 1, q + 1, r] + c * volume[p + 1, q + 1, r + 1])
                 out[k, i, j] = (1 - a) * near + a * far + 0.5
+
+
+@nb.njit(nogil=True)
+def _touch(points, normals, offsets, size, first, seen):
+    """Marks the chunks, counted from `first`, that hold the voxels around points + offset * normal."""
+    for i in range(points.shape[0]):
+        for j in range(points.shape[1]):
+            if not (np.isfinite(points[i, j]).all() and np.isfinite(normals[i, j]).all()):
+                continue
+            for offset in offsets:
+                z = points[i, j, 0] + offset * normals[i, j, 0]
+                y = points[i, j, 1] + offset * normals[i, j, 1]
+                x = points[i, j, 2] + offset * normals[i, j, 2]
+                # a hair further on both sides, because _sample rounds its numbers elsewhere
+                for a in (z - NEAR, z + 1 + NEAR):
+                    for b in (y - NEAR, y + 1 + NEAR):
+                        for c in (x - NEAR, x + 1 + NEAR):
+                            p, q, r = np.floor(a / size[0]), np.floor(b / size[1]), np.floor(c / size[2])
+                            seen[int(p) - first[0], int(q) - first[1], int(r) - first[2]] = True
+
+
+def touched(points, normals, offsets, size, grid):
+    """The indices of the chunks that `_sample` reads for this part of a surface, and not of all in the box around it."""
+    ends = np.stack([points + offsets[0] * normals, points + offsets[-1] * normals]).reshape(-1, 3)
+    ends, size = ends[np.isfinite(ends).all(1)], np.asarray(size)
+    first = np.floor((ends.min(0) - 1) / size).astype(int)
+    seen = np.zeros(np.floor((ends.max(0) + 2) / size).astype(int) - first + 1, bool)
+    _touch(points, normals, offsets, size, first, seen)
+    found = np.argwhere(seen) + first
+    return map(tuple, found[((found >= 0) & (found < grid)).all(1)].tolist())
 
 
 @nb.njit(nogil=True)
@@ -71,6 +102,7 @@ class Chunks:
         self.array, self.most = array, max(24, int(KEPT / np.prod(array.chunks) / array.dtype.itemsize))
         self.scale = float(scale)
         self.held, self.lock = OrderedDict(), threading.Lock()
+        self.pool = ThreadPoolExecutor(WORKERS)
 
     def chunk(self, index):
         with self.lock:
@@ -90,12 +122,18 @@ class Chunks:
         entry[0].wait()
         return entry[1]
 
-    def box(self, lo, hi):
+    def fetch(self, wanted):
+        """These chunks by their index, all asked for at the same time."""
+        wanted = list(wanted)
+        return dict(zip(wanted, self.pool.map(self.chunk, wanted)))
+
+    def box(self, lo, hi, there=None):
+        """there: chunks that have been fetched. The place of all others stays 0 then"""
         size, grid = self.array.chunks, self.array.grid()
         out = np.zeros([b - a for a, b in zip(lo, hi)], self.array.dtype)
         spans = [range(max(0, a // c), min((b - 1) // c, n - 1) + 1) for a, b, c, n in zip(lo, hi, size, grid)]
         for index in ((i, j, k) for i in spans[0] for j in spans[1] for k in spans[2]):
-            data = self.chunk(index)
+            data = self.chunk(index) if there is None else there.get(index)
             if data is None:
                 continue
             first = [i * c for i, c in zip(index, size)]
@@ -129,19 +167,26 @@ def sample(points, normals, chunks, offsets):
     offsets = np.asarray(offsets, float)
     out = np.zeros((len(offsets),) + points.shape[:2], np.uint8)
 
-    def part(corner):
+    def plan(corner):
         at = tuple(slice(c, c + BLOCK) for c in corner)
         p, n = points[at], normals[at]
         ends = np.stack([p + offsets[0] * n, p + offsets[-1] * n]).reshape(-1, 3)
         ends = ends[np.isfinite(ends).all(1)]
         if not len(ends):
-            return
+            return None
         lo, hi = np.floor(ends.min(0)).astype(int) - 1, np.ceil(ends.max(0)).astype(int) + 2
-        if (hi - lo).max() < WIDEST:
-            volume = chunks.box(lo.tolist(), hi.tolist())
-            _sample(volume, lo.astype(float), p, n, offsets, out[(slice(None),) + at])
+        if (hi - lo).max() >= WIDEST:
+            return None
+        return at, lo, hi, set(touched(p, n, offsets, chunks.array.chunks, chunks.array.grid()))
+
+    def part(planned):
+        at, lo, hi, _ = planned
+        volume = chunks.box(lo.tolist(), hi.tolist(), there)
+        _sample(volume, lo.astype(float), points[at], normals[at], offsets, out[(slice(None),) + at])
 
     corners = [(i, j) for i in range(0, points.shape[0], BLOCK) for j in range(0, points.shape[1], BLOCK)]
     with ThreadPoolExecutor(WORKERS // 4) as pool:
-        list(pool.map(part, corners))
+        parts = [planned for planned in pool.map(plan, corners) if planned]
+        there = chunks.fetch(set().union(*(wanted for *_, wanted in parts)))
+        list(pool.map(part, parts))
     return out

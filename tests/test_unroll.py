@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from itertools import count, product
@@ -576,6 +577,55 @@ def test_layers_run_inward(paper):
     stack = layers.sample(points, normal, layers.Chunks(reading.view.scan(scroll)), np.arange(8, -9, -8))
     assert stack.shape == (3, 40, 50)
     assert (stack[1] == 100).all() and (stack[[0, 2]] == 0).all()  # papyrus in the middle, gaps on both sides
+
+
+def test_only_the_chunks_that_the_layers_touch_are_fetched():
+    rng = np.random.default_rng(0)
+    volume = rng.integers(1, 255, (96, 128, 128), np.uint8)
+
+    class Array:
+        chunks, shape, dtype, asked = (32, 32, 32), volume.shape, volume.dtype, []
+
+        def grid(self):
+            return 3, 4, 4
+
+        def chunk(self, *index):
+            self.asked.append(index)
+            return volume[tuple(slice(32 * i, 32 * i + 32) for i in index)]
+
+    # a slanted surface with a hole, that leaves the volume on one side
+    rows, columns = np.meshgrid(np.arange(110.0), np.arange(130.0), indexing="ij")
+    points = np.stack([0.7 * rows + 5, columns - 6, 0.8 * columns + 0.1 * rows + 3], -1) + rng.uniform(0, 0.3, 3)
+    points[40:50, 60:70] = np.nan
+    normal = np.broadcast_to(np.array([0.1, -0.7, 0.7]) / np.linalg.norm([0.1, -0.7, 0.7]), points.shape).copy()
+    offsets, array = np.arange(4.0, -5, -1), Array()
+    stack = layers.sample(points, normal, layers.Chunks(array), offsets)
+
+    whole, around = np.zeros_like(stack), np.pad(volume, 40)  # nothing lies outside
+    layers._sample(around, np.full(3, -40.0), points, normal, offsets, whole)
+    assert stack.any() and (stack == whole).all()
+    at = (points[..., None, :] + offsets[:, None] * normal[..., None, :]).reshape(-1, 3)
+    low = np.floor(at[np.isfinite(at).all(1)]).astype(int)
+    read = np.concatenate([(low + corner) // 32 for corner in product((0, 1), repeat=3)])
+    read = read[((read >= 0) & (read < array.grid())).all(1)]
+    assert sorted(array.asked) == sorted(set(map(tuple, read.tolist())))
+
+
+def test_a_table_of_a_shard_is_waited_for_only_by_those_who_need_it():
+    shards = volumes.Shards.__new__(volumes.Shards)
+    shards.side, shards.chunks, shards.dtype = (2, 1, 1), (1, 1, 1), np.dtype(np.uint8)
+    shards.tables, shards.locks, shards.lock = {}, {}, threading.Lock()
+    both, asked = threading.Barrier(2, timeout=5), []
+
+    def part(shard, span):
+        asked.append(shard)
+        both.wait()  # passed only if the tables of two shards are asked for at the same time
+        return None
+
+    shards._part = part
+    with ThreadPoolExecutor(4) as pool:
+        assert list(pool.map(lambda z: shards.chunk(z, 0, 0), range(4))) == [None] * 4
+    assert sorted(asked) == [(0, 0, 0), (1, 0, 0)]
 
 
 def test_ink_is_put_together_from_patches():

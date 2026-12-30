@@ -99,7 +99,7 @@ class Shards:
         self.shape, self.chunks = tuple(header["shape"]), tuple(shards["chunk_shape"])
         self.dtype = np.dtype(header["data_type"])
         self.side = tuple(a // b for a, b in zip(header["chunk_grid"]["configuration"]["chunk_shape"], self.chunks))
-        self.tables, self.lock = {}, threading.Lock()
+        self.tables, self.locks, self.lock = {}, {}, threading.Lock()
 
     def grid(self):
         return tuple(-(-n // c) for n, c in zip(self.shape, self.chunks))
@@ -116,6 +116,8 @@ class Shards:
     def chunk(self, *index):
         shard = tuple(i // n for i, n in zip(index, self.side))
         with self.lock:
+            own = self.locks.setdefault(shard, threading.Lock())
+        with own:  # only who needs the same table waits for it
             if shard not in self.tables:
                 end = self._part(shard, f"-{16 * int(np.prod(self.side)) + 4}")
                 self.tables[shard] = None if end is None else np.frombuffer(end[:-4], "<u8").reshape(*self.side, 2)
