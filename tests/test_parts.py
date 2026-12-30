@@ -1,6 +1,7 @@
 """The parts whose right answer is known: cuts, solver, axis, orientation, store."""
 
 import json
+import os
 
 import numpy as np
 import pytest
@@ -9,7 +10,7 @@ from scipy.sparse import coo_array
 from scipy.sparse.csgraph import maximum_flow
 from scipy.spatial import cKDTree
 
-from sheetwalk import mincut, numbering, orient, solver, store, umbilicus, volumes
+from sheetwalk import links, mincut, numbering, orient, solver, store, umbilicus, volumes
 
 
 @pytest.mark.parametrize("seed", range(80))
@@ -54,6 +55,53 @@ def test_moving_regions_ends_at_the_least_sum_there_is(seed):
     bounds = [(None, None)] * half + [(0, 0)] * (n - half) + [(0, None)] * (2 * m)
     least = linprog(np.r_[np.zeros(n), w, w], A_eq=along.tocsr(), b_eq=d, bounds=bounds).fun
     assert (w * np.abs(y[v] - y[u] - d)).sum() == pytest.approx(least)
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_links_stay_bundled_when_clusters_are_joined(seed):
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(2, 60))
+    u, v = rng.integers(0, n, (2, int(rng.integers(0, 600))))
+    u, v, d, w = solver.bundle(u, v, rng.integers(-2, 3, len(u)), rng.exponential(1.0, len(u)), n)
+    # some clusters join another one, which may come before or after them
+    root = rng.random(n) < rng.random()
+    root[rng.integers(n)] = True
+    parent = np.where(root, np.arange(n), rng.choice(np.flatnonzero(root), n))
+    new, shift = (np.cumsum(root) - 1)[parent], np.where(root, 0, rng.integers(-2, 3, n))
+    args = new[u], new[v], d - (shift[v] - shift[u]), w, int(root.sum())
+    for one, other in zip(solver.bundle(*args), solver.rebundle(u, v, d, w, new, shift, args[-1])):
+        assert one.dtype == other.dtype and one.tobytes() == other.tobytes()
+    # and the links of every cluster in the order of a stable sort
+    order = np.argsort(np.concatenate([v, u]), kind="stable")
+    start, *ends = solver._ends(u, v, d, w, n)
+    assert (start == np.searchsorted(np.sort(np.concatenate([v, u])), np.arange(n + 1))).all()
+    for one, other in zip((np.r_[u, v], np.r_[d, -d], np.tile(w, 2)), ends):
+        assert one[order].tobytes() == other.tobytes()
+
+
+@pytest.mark.parametrize("asked", (None, "3"))
+def test_processes_that_count_take_one_thread_for_matrices(monkeypatch, asked):
+    key = "OPENBLAS_NUM_THREADS"
+    monkeypatch.setenv(key, asked) if asked else monkeypatch.delenv(key, raising=False)
+    with numbering._workers() as pool:
+        assert pool.submit(os.getenv, key).result() == (asked or "1")
+    assert os.environ.get(key) == asked
+
+
+def test_only_pairs_with_an_earlier_ray_are_looked_for():
+    rng = np.random.default_rng(3)
+    length = rng.integers(1, 6, 400)
+    offsets, ray = np.append(0, np.cumsum(length)), np.repeat(np.arange(400), length)
+    points = rng.uniform(0, 300, (len(ray), 3))
+    tree, first_new, right = cKDTree(points), 150, set()
+    for b in range(first_new, 400):
+        ends = offsets[b], offsets[b + 1] - 1
+        for at in (ends[0], sum(ends) // 2, ends[1]):
+            near = tree.query(points[at], k=30)[1]
+            near = near[np.linalg.norm(points[near] - points[at], axis=1) < 40]
+            right |= {(int(a), b) for a in ray[near] if a < first_new}
+    found = links._candidates(points, ray, offsets, first_new, 40, 30)
+    assert len(right) > 300 and list(zip(*(k.tolist() for k in found))) == sorted(right)
 
 
 def test_numbers_are_found_although_a_tenth_of_the_links_is_wrong():
@@ -146,3 +194,16 @@ def test_a_store_is_read_over_the_network_too(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "read_file", lambda url: volumes.read_file(url.replace("https://bucket", str(tmp_path))))
     back = store.read("https://bucket/")
     assert all((back[k] == rays[k]).all() for k in ("origin", "step", "offsets", "t", "level", "winding"))
+
+
+def test_a_ring_takes_memory_only_for_the_rows_in_use():
+    # 4 TB could never be had at once
+    ring = volumes.Ring(64, (1000, 1000), [(256, 256)])
+    rows = ring.rows(3)
+    ring.data[0][rows] = 7
+    ring.index[0, 0, :3] = rows
+    ring.held.add(0)
+    ring.drop_below(1)
+    again = ring.rows(5)
+    ring.data[0][again[3:]] = 9
+    assert set(rows) <= set(again) and (ring.data[0][rows] == 7).all() and (ring.data[0][again[3:]] == 9).all()

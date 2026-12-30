@@ -34,14 +34,17 @@ def select(rays, keep):
 
 
 def _candidates(points, ray, offsets, first_new, reach, nearest):
-    """Pairs of rays with crossings close to each other, at least one of them from first_new on."""
+    """Pairs of rays with crossings close to each other: one before first_new, the other from there on.
+    If first_new is None, all pairs."""
     tree = cKDTree(points)
     pairs = []
-    new = np.arange(first_new, len(offsets) - 1)
+    new = np.arange(first_new or 0, len(offsets) - 1)
     ends = offsets[new], offsets[new + 1] - 1
     for at in (ends[0], (ends[0] + ends[1]) // 2, ends[1]):
         distance, near = tree.query(points[at], k=nearest, distance_upper_bound=reach, workers=-1)
         found = np.isfinite(distance)
+        if first_new is not None:
+            found[found] = ray[near[found]] < first_new
         a, b = np.repeat(new, found.sum(1)), ray[near[found]]
         pairs.append(np.minimum(a, b) * len(offsets) + np.maximum(a, b))
     pairs = np.unique(np.concatenate(pairs))
@@ -75,12 +78,12 @@ def _agreeing(match, start, a, offsets, level, points, reach):
     return i_out[:n], j_out[:n], votes[:n]
 
 
-def sheet_links(view, rays, settings, first_new=0):
+def sheet_links(view, rays, settings, first_new=None):
     """Pairs i, j of crossings on one sheet, and how many sheets the two rays agree on.
 
-    Rays before `first_new` are only linked to later ones, not among themselves.
+    With `first_new` only those between a ray before it and one from there on.
     """
-    if len(rays["origin"]) <= max(first_new, 1):
+    if len(rays["origin"]) <= max(first_new or 0, 1) or first_new == 0:
         return np.empty(0, np.int64), np.empty(0, np.int64), np.empty(0, np.uint8)
     s, offsets = settings, rays["offsets"]
     points, ray = positions(rays)

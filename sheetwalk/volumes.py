@@ -1,9 +1,11 @@
 """Read the published volumes of a scroll, and keep a sliding z window of them in memory."""
 
+import ctypes
 import json
 import mmap
 import os
 import threading
+import weakref
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
@@ -182,9 +184,35 @@ class Scroll:
         return cls(name, **{k: v and f"{BUCKET}/{v}" for k, v in paths.items()}, **entry)
 
 
+if os.name == "nt":
+    _kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel.VirtualAlloc.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_ulong, ctypes.c_ulong)
+    _kernel.VirtualAlloc.restype = ctypes.c_void_p
+    _kernel.VirtualFree.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_ulong)
+COMMIT, RESERVE, RELEASE, READ_WRITE = 0x1000, 0x2000, 0x8000, 0x04  # what Windows calls them
+
+
+def _windows_memory(address, size, how):
+    found = _kernel.VirtualAlloc(address, size, how, READ_WRITE)
+    if not found:
+        raise MemoryError(f"Windows has no {size / 1e9:.1f} GB left: {ctypes.WinError(ctypes.get_last_error())}")
+    return found
+
+
+def _use(array, first, last):
+    """Before rows of an `_untouched` array are written: Windows wants to be told, others see it by themselves."""
+    if os.name == "nt" and first < last:
+        _windows_memory(array.ctypes.data + first * array.strides[0], (last - first) * array.strides[0], COMMIT)
+
+
 def _untouched(shape):
-    """A uint8 array that takes memory only where it is written, however large it is."""
+    """A uint8 array that takes memory only where it is written, however large it is. See `_use`."""
     size = int(np.prod(shape, dtype=np.int64))
+    if os.name == "nt" and size:
+        address = _windows_memory(None, size, RESERVE)
+        room = (ctypes.c_uint8 * size).from_address(address)
+        weakref.finalize(room, _kernel.VirtualFree, address, 0, RELEASE).atexit = False
+        return np.frombuffer(room, np.uint8).reshape(shape)
     if not hasattr(mmap, "MAP_NORESERVE") or not size:
         return np.empty(shape, np.uint8)
     flags = mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | mmap.MAP_NORESERVE
@@ -219,6 +247,8 @@ class Ring:
             out = [self.free.pop() for _ in range(min(count, len(self.free)))]
             more = count - len(out)
             out += range(self.next, self.next + more)
+            for data in self.data:
+                _use(data, self.next, self.next + more)
             self.next += more
         return out
 

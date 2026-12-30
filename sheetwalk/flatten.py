@@ -29,7 +29,7 @@ APART, STEEP = (
 FADE = 36  # rows after which a part lies as if there were none before it
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def _beside(points, known):
     """The nearest point of the next row for each point: its column, -1 where there is none, and
     how far along the sheet the place straight across lies beyond it."""

@@ -44,7 +44,7 @@ def _number(f, lo, h, z, centre, side, corner, turns, angle):
     return np.inf if np.isnan(value) else value - turns - more + np.round(more)
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def _follow(f, lo, h, z, centre, side, winding, start, out):
     """The contour of one winding in one slice, through square cells of STRIDE voxels.
 
@@ -83,7 +83,7 @@ def _follow(f, lo, h, z, centre, side, winding, start, out):
     return len(out), False
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def _trace(f, lo, h, z, centre, side, winding, out):
     """One winding in one slice: number of its points in `out`, and whether it came around."""
     start, last = 2, -np.inf
@@ -99,7 +99,7 @@ def _trace(f, lo, h, z, centre, side, winding, out):
     return 0, False
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def _trace_slices(f, lo, h, heights, centre, side, winding, most):
     points = np.empty((len(heights), most, 4))
     count, around = np.zeros(len(heights), np.int64), np.zeros(len(heights), np.bool_)
@@ -108,7 +108,7 @@ def _trace_slices(f, lo, h, heights, centre, side, winding, most):
     return points, count, around
 
 
-@nb.njit(nogil=True)
+@nb.njit(nogil=True, cache=True)
 def _sheet_near(mask, z, line):
     """Which points of a contour have a predicted sheet beside them."""
     out, last = np.zeros(len(line)), len(line) - 1
