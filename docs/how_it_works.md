@@ -120,8 +120,8 @@ https://download.pytorch.org/whl/cpu`.
 
 <img src="column.jpg" width="640" alt="A column of Greek on winding 36 of PHerc. Paris 4">
 
-*What it draws, here the upper 11 cm of winding 36, 7 cm wide. οὐ μὴν προχείρως can be read in the third line and τρίτον
-in the sixth; the rest is for papyrologists. The detector was partly trained on this scroll, the surface was not.*
+*What it draws, here the upper 11 cm of winding 36, 7 cm wide; reading it is for papyrologists. The detector was partly trained
+on this scroll, the surface was not.*
 
 ![A line of Greek on one winding of PHerc. Paris 4: the papyrus, the ink, and the control](letters.jpg)
 
